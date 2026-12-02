@@ -5,8 +5,24 @@ UIコンポーネントの名称・読み・説明を4択で確認するWebク�
 
 公開URL: <https://tonbiattack.github.io/ui-rush/>
 
+[![プレイの流れ](docs/screenshots/play.gif)](https://tonbiattack.github.io/ui-rush/)
+
 - 仕様書: [`docs/spec.md`](docs/spec.md)
 - デザイン方針: [`docs/design.md`](docs/design.md)
+
+## スクリーンショット
+
+| ホーム | クイズ | 回答と解説 |
+| --- | --- | --- |
+| ![ホーム](docs/screenshots/home.png) | ![クイズ](docs/screenshots/quiz-question.png) | ![回答と解説](docs/screenshots/quiz-answer.png) |
+
+| 結果と共有 | 用語図鑑 | 用語と別名 |
+| --- | --- | --- |
+| ![結果と共有](docs/screenshots/result.png) | ![用語図鑑](docs/screenshots/terms.png) | ![用語と別名](docs/screenshots/dictionary.png) |
+
+画面右上の「日本語 / English」で表示言語を切り替えられます。
+
+![英語表示](docs/screenshots/english.png)
 
 ## 特徴
 
@@ -36,6 +52,8 @@ UIコンポーネントの名称・読み・説明を4択で確認するWebク�
 - **用語図鑑**（`/terms`）: 分類ごとに全用語のデモをその場で開いて操作できる（時間制限なし）
 - **用語と別名**（`/dictionary`）: 別名・読み・英語名で検索でき、呼び分けの違いを一覧できる
 - **音声回答**: 対応ブラウザでは「声で答える」から名称を発話して回答できる（表記ゆれを吸収）
+- **日本語 / 英語の切り替え**: 画面右上のボタンで、UI・問題文・解説・AIへの指示例・別名検索を英語に切り替えられる。選択は `localStorage` に保存し、学習履歴と用語IDは言語をまたいで共通
+- **結果の共有**: 結果画面からX（旧Twitter）に投稿、または共有文をコピーできる。共有するのは得点と正答率だけで、学習履歴は送らない
 - 5問/10問/20問、セッションごとにシャッフル（同一セッション内で重複なし）
 - PCでは数字キー **1〜4** で回答、**Enter / Space** で次へ
 - `localStorage` に問題別の正解・不正解・時間切れ回数・次回復習日を保存
@@ -100,6 +118,8 @@ src/
     ui-demos-nav.tsx    ナビゲーション・フィードバックのデモ16種類
     term-detail.tsx     指示例・呼び分けのコツ・用語サマリ
     term-card.tsx       図鑑の1項目（デモを折りたたみ表示）
+    terms-client.tsx    図鑑の一覧（分類・言語切り替えに対応）
+    language-switch.tsx 日本語 / English の切り替え
   lib/
     questions.ts        問題データ（名称・別名・読み・分類・指示例・逆引き文・曖昧ペア）
     practical-cases.ts  実践ケース（要件文・正解理由・誤答ごとの理由）
@@ -110,6 +130,12 @@ src/
     use-best-scores.ts  タイムアタックと条件別得点の自己ベスト
     use-onboarding.ts   初回だけ出す案内の既読フラグ
     use-speech.ts       音声回答（Web Speech API、表記ゆれ吸収）
+    use-locale.ts       表示言語（localStorage・購読）
+    i18n.ts             言語の一覧・メッセージ差し込み（純粋関数）
+    messages.ts         画面文言の日本語 / 英語カタログ
+    locale-types.ts     英語データの型
+    term-text.ts        用語・実践ケース・呼び分けの言語別テキスト解決
+    en/                 英語の用語説明・実践ケース・呼び分け（用語IDで対応）
 ```
 
 判定・進行・集計は `src/lib/quiz.ts`、得点は `src/lib/score.ts` の純粋関数として実装し、
@@ -120,3 +146,11 @@ src/
 
 バックエンド・DB・認証は使いません。学習履歴と設定はブラウザの `localStorage` にのみ保存され、
 ホームから削除できます。壊れた保存データは読み取り可能な範囲だけ復元し、読めなければ空の履歴として扱います。
+
+## ライセンス
+
+[MIT License](LICENSE)（Copyright (c) 2026 tonbiattack）。
+
+同梱する第三者ソフトウェアとフォントのライセンスは [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) にまとめています。
+フォント（Barlow Semi Condensed / Zen Kaku Gothic New）は SIL Open Font License 1.1 です。
+

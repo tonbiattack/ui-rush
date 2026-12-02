@@ -7,7 +7,7 @@ import { SpecimenFrame, Stamp } from "@/components/ui-kit";
 import { UiDemo } from "@/components/ui-demos";
 import { matchesQuestion, useSpeech } from "@/lib/use-speech";
 import { getHistorySnapshot, useHistory } from "@/lib/use-history";
-import { weakQuestionIds } from "@/lib/history";
+import { dueQuestionIds, weakQuestionIds } from "@/lib/history";
 import { markOnboarded, useOnboarding } from "@/lib/use-onboarding";
 import { saveResult } from "@/lib/result-storage";
 import {
@@ -21,11 +21,11 @@ import {
   summarizeScore,
   summarizeTiming,
 } from "@/lib/score";
-import {
-  DistinctionNote,
-  InstructionExample,
-} from "@/components/term-detail";
+import { DistinctionNote, InstructionExample } from "@/components/term-detail";
 import { getQuestion } from "@/lib/questions";
+import { useLocale, useT } from "@/lib/use-locale";
+import { getPracticalCase, practicalText, termDescription, termName, termReversePrompt } from "@/lib/term-text";
+import type { MessageKey } from "@/lib/messages";
 import {
   advance,
   createConfusableSession,
@@ -50,19 +50,18 @@ import {
   type RevealMode,
   type TimeLimitSec,
 } from "@/lib/quiz";
-import { dueQuestionIds } from "@/lib/history";
 
 /** モード名。ヘッダーの表示に使う。 */
-const MODE_TITLES: Record<QuizMode, string> = {
-  normal: "通常",
-  review: "苦手復習",
-  confusable: "呼び分け特訓",
-  reverse: "逆引き",
-  keyboard: "キーボード操作",
-  timeattack: "60秒タイムアタック",
-  spaced: "今日の復習",
-  spotlight: "UIパーツ探し",
-  practical: "実践ケース",
+const MODE_KEYS: Record<QuizMode, MessageKey> = {
+  normal: "mode.normal",
+  review: "mode.review",
+  confusable: "mode.confusable",
+  reverse: "mode.reverse",
+  keyboard: "mode.keyboard",
+  timeattack: "mode.timeattack",
+  spaced: "mode.spaced",
+  spotlight: "mode.spotlight",
+  practical: "mode.practical",
 };
 
 const DemoPanel = memo(function DemoPanel({ demoType }: { demoType: string }) {
@@ -147,6 +146,8 @@ export function QuizClient({
   reviewIds,
 }: QuizClientProps) {
   const router = useRouter();
+  const locale = useLocale();
+  const t = useT();
   const { addAnswers } = useHistory();
   // 初回だけ、得点の読み方を1問目のうちに伝える（別画面のチュートリアルは挟まない）。
   const showOnboarding = useOnboarding();
@@ -385,24 +386,29 @@ export function QuizClient({
   }, [handleAnswer, handleAdvance]);
 
   if (!session) {
+    const spaced = mode === "spaced";
     return (
       <main className="flex flex-1 flex-col">
-        <h1 className="text-xl font-bold">苦手な問題がまだありません</h1>
+        <h1 className="text-xl font-bold">
+          {t(spaced ? "quiz.emptySpacedTitle" : "quiz.emptyWeakTitle")}
+        </h1>
         <p className="mt-2 max-w-[46ch] text-sm leading-relaxed text-ink-soft">
-          クイズに挑戦すると、間違えた問題や時間切れになった問題がここに溜まります。
+          {t(spaced ? "quiz.emptySpacedBody" : "quiz.emptyWeakBody")}
         </p>
         <div className="mt-5 flex flex-wrap gap-2">
-          <Link prefetch={false}
+          <Link
+            prefetch={false}
             href={`/quiz?count=${questionCount}&time=${timeLimitSec}&mode=normal&reveal=${revealMode}`}
             className="focus-ring bg-ink px-5 py-3 text-sm font-bold text-paper"
           >
-            クイズを始める
+            {t("quiz.emptyStart")}
           </Link>
-          <Link prefetch={false}
+          <Link
+            prefetch={false}
             href="/"
             className="focus-ring border border-rule-strong px-5 py-3 text-sm font-bold hover:border-ink"
           >
-            ホームへ
+            {t("common.backHome")}
           </Link>
         </div>
       </main>
@@ -413,7 +419,7 @@ export function QuizClient({
     return (
       <main className="flex flex-1 items-center justify-center">
         <p role="status" className="instrument text-sm text-muted">
-          準備中…
+          {t("quiz.preparing")}
         </p>
       </main>
     );
@@ -469,15 +475,21 @@ export function QuizClient({
   // タイムアタックはセッション全体の残り時間を主役にする。
   const sessionRemaining = remainingSessionMs(state, now);
   const isTimeAttack = sessionRemaining !== null;
+  const practical = practicalText(locale, question.caseId);
+  const practicalCase = question.caseId ? getPracticalCase(question.caseId) : undefined;
+  const caseReason = practical?.reason ?? practicalCase?.reason;
+  const caseReasons = practical?.distractorReasons ?? practicalCase?.distractorReasons;
   const promptText =
-    question?.casePrompt ??
+    practical?.prompt ??
+    practicalCase?.prompt ??
     (session.mode === "reverse" || session.mode === "spaced"
-      ? questionData.reversePrompt
+      ? termReversePrompt(locale, questionData)
       : null);
+  const name = termName(locale, questionData);
 
   return (
     <main className="flex flex-1 flex-col">
-      <h1 className="sr-only">UI用語クイズ</h1>
+      <h1 className="sr-only">UI Rush</h1>
 
       {/* 計器レール: 進捗・残り時間・脱出。細い罫線だけで区切る。 */}
       <header className="mb-4 border-b border-ink pb-2">
@@ -488,17 +500,18 @@ export function QuizClient({
               <span className="text-muted"> / {state.session.questions.length}</span>
             </p>
             <p className="text-[11px] text-muted">
-              {MODE_TITLES[session.mode]}
+              {t(MODE_KEYS[session.mode])}
               {isTimeAttack
-                ? `・1問 ${session.timeLimitSec}秒`
-                : `・制限 ${session.timeLimitSec}秒`}
+                ? ` · ${t("quiz.limitEach", { count: session.timeLimitSec })}`
+                : ` · ${t("quiz.limit", { count: session.timeLimitSec })}`}
             </p>
           </div>
-          <Link prefetch={false}
+          <Link
+            prefetch={false}
             href="/"
             className="focus-ring text-[11px] text-muted underline underline-offset-4 hover:text-ink"
           >
-            やめる
+            {t("quiz.cancel")}
           </Link>
         </div>
 
@@ -506,18 +519,22 @@ export function QuizClient({
           <p
             role="timer"
             data-testid="remaining-seconds"
-            aria-label={`残り時間 ${(liveRemaining / 1000).toFixed(1)}秒`}
+            aria-label={t("quiz.remainingAria", {
+              sec: ((isTimeAttack ? (sessionRemaining ?? 0) : liveRemaining) / 1000).toFixed(1),
+            })}
             className={`instrument shrink-0 text-5xl font-semibold leading-none ${
               showingExplanation ? "text-muted" : "text-ink"
             }`}
           >
             {((isTimeAttack ? (sessionRemaining ?? 0) : liveRemaining) / 1000).toFixed(1)}
-            <span className="ml-1 text-xs font-medium text-muted">秒</span>
+            <span className="ml-1 text-xs font-medium text-muted">{t("common.seconds")}</span>
           </p>
           <div className="flex flex-1 flex-col gap-1 pb-1">
             <div
               role="progressbar"
-              aria-label={isTimeAttack ? "残り時間（セッション）" : "残り時間"}
+              aria-label={
+                isTimeAttack ? t("quiz.sessionRemainingAria") : t("quiz.remainingAria", { sec: "" })
+              }
               aria-valuemin={0}
               aria-valuemax={isTimeAttack ? 60 : session.timeLimitSec}
               aria-valuenow={Number(
@@ -541,13 +558,15 @@ export function QuizClient({
               className="min-h-4 text-[11px] leading-4 text-muted"
             >
               {isTimeAttack
-                ? `正解 ${state.answers.filter((item) => item.outcome === "correct").length} 問`
+                ? t("quiz.timeAttackCorrect", {
+                    count: state.answers.filter((item) => item.outcome === "correct").length,
+                  })
                 : showingExplanation
                   ? session.revealMode === "auto"
-                    ? "停止中。まもなく自動で次へ進みます"
+                    ? t("quiz.timerStopAuto")
                     : session.mode === "confusable"
-                      ? "停止中。2つの違いを確かめてから次へ"
-                      : "停止中。解説を読んでから次へ"
+                      ? t("quiz.timerStopConfusable")
+                      : t("quiz.timerStopManual")
                   : " "}
             </p>
           </div>
@@ -556,7 +575,7 @@ export function QuizClient({
         {/* 得点レール: 速く答えるほど増える点、解答秒数、連続正解の伸びを並べる。 */}
         <dl className="mt-2 grid grid-cols-4 divide-x divide-rule border-t border-rule pt-2">
           <div className="pr-2">
-            <dt className="text-[10px] text-muted">得点</dt>
+            <dt className="text-[10px] text-muted">{t("quiz.scoreLabel")}</dt>
             <dd
               data-testid="running-score"
               className="instrument mt-0.5 text-lg font-semibold leading-none"
@@ -566,7 +585,7 @@ export function QuizClient({
           </div>
           <div className="px-2">
             <dt className="text-[10px] text-muted">
-              {showingExplanation ? "この1問" : "正解なら"}
+              {showingExplanation ? t("quiz.scoreThis") : t("quiz.scorePotential")}
             </dt>
             <dd
               data-testid="question-score"
@@ -587,7 +606,7 @@ export function QuizClient({
           </div>
           <div className="px-2">
             <dt className="text-[10px] text-muted">
-              {showingExplanation ? "解答時間" : "経過"}
+              {showingExplanation ? t("quiz.answerTimeLabel") : t("quiz.scoreElapsed")}
             </dt>
             <dd className="mt-0.5 flex items-baseline gap-1">
               <span
@@ -598,11 +617,11 @@ export function QuizClient({
               >
                 {formatSeconds(elapsedMs)}
               </span>
-              <span className="text-[10px] text-muted">秒</span>
+              <span className="text-[10px] text-muted">{t("common.seconds")}</span>
             </dd>
           </div>
           <div className="pl-2">
-            <dt className="text-[10px] text-muted">連続正解</dt>
+            <dt className="text-[10px] text-muted">{t("quiz.scoreStreak")}</dt>
             <dd className="mt-0.5 flex items-baseline gap-1">
               <span
                 data-testid="combo-count"
@@ -613,7 +632,7 @@ export function QuizClient({
                 {streakBefore}
               </span>
               <span className="text-[10px] text-muted">
-                {comboAtMax ? "上限" : `+${COMBO_STEP}点/問`}
+                {comboAtMax ? t("quiz.scoreMax") : t("quiz.scorePerQuestion", { points: COMBO_STEP })}
               </span>
             </dd>
           </div>
@@ -625,14 +644,13 @@ export function QuizClient({
             data-testid="onboarding-note"
             className="mt-2 border-l-2 border-l-ink bg-surface px-2 py-1.5 text-[11px] leading-relaxed text-ink-soft"
           >
-            「正解なら」の数字は、いま答えると入る得点です。時間が経つほど減るので、
-            早く押すほど高くなります。誤答すると連続正解が0に戻ります。
+            {t("quiz.onboardingBody")}
             <button
               type="button"
               onClick={markOnboarded}
               className="focus-ring ml-2 font-bold underline underline-offset-4"
             >
-              わかった
+              {t("quiz.onboardingOk")}
             </button>
           </p>
         )}
@@ -640,24 +658,24 @@ export function QuizClient({
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
         {/* 標本ステージ: 画面で唯一明るい物体。 */}
-        <section aria-label="UIデモ">
+        <section aria-label={t("quiz.demoAria")}>
           {/* 誤答のときだけ枠ごと小さく揺らす。判子とは別の要素にして transform の競合を避ける。
               key は付けない。付けるとデモが作り直され、操作していた状態が消える。 */}
           <div className={answer && !answeredCorrectly ? "shake-sm" : undefined}>
             <div className="relative">
               <SpecimenFrame
-                label={promptText ? "要件" : "操作できるデモ"}
+                label={promptText ? t("quiz.specimenRequirement") : t("quiz.specimenDemo")}
                 footer={
                   <p className="text-[11px] text-muted">
                     {session.mode === "confusable"
-                      ? "どちらの名前か、見分けてください"
+                      ? t("quiz.footerConfusable")
                       : session.mode === "reverse" || session.mode === "spaced"
-                        ? "この要件に合うUIはどれか"
+                        ? t("quiz.footerReverse")
                         : session.mode === "practical"
-                          ? "この要件に合うUIはどれか。他の選択肢が合わない理由も出ます"
+                          ? t("quiz.footerPracticalHint")
                           : session.mode === "keyboard"
-                            ? "この操作に使うキーはどれか"
-                            : "このUIの名前はどれか"}
+                            ? t("quiz.footerKeyboardHint")
+                            : t("quiz.footerNormal")}
                   </p>
                 }
               >
@@ -671,9 +689,7 @@ export function QuizClient({
                         <DemoPanel key={question.questionId} demoType={questionData.demoType} />
                       </div>
                     ) : (
-                      <p className="text-[11px] text-muted">
-                        答え合わせのあとに、該当するUIのデモが出ます。
-                      </p>
+                      <p className="text-[11px] text-muted">{t("quiz.demoAfterAnswer")}</p>
                     )}
                   </div>
                 ) : (
@@ -691,7 +707,11 @@ export function QuizClient({
                     tone={answeredCorrectly ? "correct" : timedOut ? "timeout" : "wrong"}
                     className="text-base"
                   >
-                    {answeredCorrectly ? "正解" : timedOut ? "時間切れ" : "不正解"}
+                    {answeredCorrectly
+                      ? t("result.correct")
+                      : timedOut
+                        ? t("result.timeout")
+                        : t("result.incorrect")}
                   </Stamp>
                 </div>
               )}
@@ -700,10 +720,10 @@ export function QuizClient({
         </section>
 
         {/* 回答ブロック */}
-        <section aria-label="選択肢" className="flex flex-col gap-2">
+        <section aria-label={t("quiz.choicesAria")} className="flex flex-col gap-2">
           <div className="flex items-baseline justify-between gap-2">
             <p className="text-[11px] text-muted">
-              {showingExplanation ? "選んだ答えと正解" : "4つから選ぶ（キー1〜4）"}
+              {showingExplanation ? t("quiz.hintChosen") : t("quiz.hintKeys")}
             </p>
             {speech.supported && (
               <button
@@ -713,15 +733,15 @@ export function QuizClient({
                 className="focus-ring border border-rule-strong px-2 py-0.5 text-[11px] font-bold disabled:opacity-40"
                 aria-pressed={speech.listening}
               >
-                {speech.listening ? "聞き取り中…" : "声で答える"}
+                {speech.listening ? t("quiz.voiceListening") : t("quiz.voiceAnswer")}
               </button>
             )}
           </div>
-          {speech.error && (
-            <p className="text-[11px] text-wrong">{speech.error}</p>
-          )}
+          {speech.error && <p className="text-[11px] text-wrong">{speech.error}</p>}
           {speech.transcript && (
-            <p className="text-[11px] text-muted">聞き取り: 「{speech.transcript}」</p>
+            <p className="text-[11px] text-muted">
+              {t("quiz.voiceHeard", { text: speech.transcript })}
+            </p>
           )}
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
             {question.choices.map((choiceId, index) => {
@@ -738,11 +758,11 @@ export function QuizClient({
               if (answer) {
                 if (isCorrectChoice) {
                   tone = "border-correct bg-correct-soft";
-                  mark = "正解";
+                  mark = t("quiz.markCorrect");
                   markColor = "text-correct";
                 } else if (isSelected) {
                   tone = "border-wrong bg-wrong-soft";
-                  mark = "あなたの回答";
+                  mark = t("quiz.markYourAnswer");
                   markColor = "text-wrong";
                 } else {
                   tone = "border-rule bg-surface opacity-55";
@@ -755,7 +775,7 @@ export function QuizClient({
                   type="button"
                   disabled={Boolean(answer)}
                   onClick={() => handleAnswer(choiceId)}
-                  aria-label={`${index + 1}. ${choice.nameJa}`}
+                  aria-label={`${index + 1}. ${termName(locale, choice)}`}
                   className={`focus-ring flex min-h-14 items-center gap-3 border px-3 py-2 text-left transition-colors disabled:cursor-default ${tone}`}
                 >
                   <span
@@ -766,23 +786,21 @@ export function QuizClient({
                   </span>
                   <span className="flex-1">
                     <span className="block text-sm font-bold leading-tight">
-                      {choice.nameJa}
+                      {termName(locale, choice)}
                     </span>
                     <span className="instrument block text-[11px] text-muted">
                       {choice.nameEn}
                     </span>
                   </span>
                   {mark && (
-                    <span className={`shrink-0 text-[10px] font-bold ${markColor}`}>
-                      {mark}
-                    </span>
+                    <span className={`shrink-0 text-[10px] font-bold ${markColor}`}>{mark}</span>
                   )}
                 </button>
               );
             })}
           </div>
           {!showingExplanation && (
-            <p className="text-[11px] text-muted">Enter / Space でも次へ進めます</p>
+            <p className="text-[11px] text-muted">{t("quiz.enterHint")}</p>
           )}
         </section>
       </div>
@@ -801,17 +819,22 @@ export function QuizClient({
                 answeredCorrectly ? "text-correct" : "text-wrong"
               }`}
             >
-              {answeredCorrectly ? "正解" : timedOut ? "時間切れ" : "不正解"}
+              {answeredCorrectly
+                ? t("result.correct")
+                : timedOut
+                  ? t("result.timeout")
+                  : t("result.incorrect")}
             </p>
             <p className="text-sm font-bold">
-              {questionData.nameJa}
+              {name}
               <span className="ml-2 text-xs font-medium text-muted">
-                {questionData.nameEn}（{questionData.reading}）
+                {questionData.nameEn}
+                {locale === "ja" ? `（${questionData.reading}）` : ""}
               </span>
             </p>
           </div>
           <p className="mt-1 max-w-[42rem] text-xs leading-relaxed text-ink-soft">
-            {questionData.description}
+            {termDescription(locale, questionData)}
           </p>
 
           {/* 得点の内訳。なぜその点数になったかを、次の判断材料として見せる。 */}
@@ -821,11 +844,11 @@ export function QuizClient({
               className="mt-2 flex max-w-[42rem] flex-wrap items-baseline gap-x-4 gap-y-1 border-y border-rule py-1.5 text-[11px]"
             >
               <div className="flex items-baseline gap-1">
-                <dt className="text-muted">基礎</dt>
+                <dt className="text-muted">{t("quiz.breakBase")}</dt>
                 <dd className="instrument font-semibold">{earned.base}</dd>
               </div>
               <div className="flex items-baseline gap-1">
-                <dt className="text-muted">速さ</dt>
+                <dt className="text-muted">{t("quiz.breakSpeed")}</dt>
                 <dd
                   className={`instrument font-semibold ${
                     earned.speed > 0 ? "text-correct" : "text-muted"
@@ -835,7 +858,7 @@ export function QuizClient({
                 </dd>
               </div>
               <div className="flex items-baseline gap-1">
-                <dt className="text-muted">連続</dt>
+                <dt className="text-muted">{t("quiz.breakCombo")}</dt>
                 <dd
                   className={`instrument font-semibold ${
                     earned.combo > 0 ? "text-correct" : "text-muted"
@@ -845,7 +868,7 @@ export function QuizClient({
                 </dd>
               </div>
               <div className="flex items-baseline gap-1">
-                <dt className="text-muted">合計</dt>
+                <dt className="text-muted">{t("quiz.breakTotal")}</dt>
                 <dd
                   className={`instrument text-sm font-semibold ${
                     earned.total > 0 ? "text-correct" : "text-wrong"
@@ -855,10 +878,10 @@ export function QuizClient({
                 </dd>
               </div>
               {earned.total > 0 && earned.speed < 50 && (
-                <p className="text-muted">次はもっと早く答えると速さの点が増えます</p>
+                <p className="text-muted">{t("quiz.fastTip")}</p>
               )}
               {earned.total > 0 && earned.combo >= COMBO_BONUS_MAX && (
-                <p className="text-correct">連続正解のボーナスは上限です</p>
+                <p className="text-correct">{t("quiz.comboMaxTip")}</p>
               )}
             </dl>
           )}
@@ -870,66 +893,74 @@ export function QuizClient({
               className="mt-1 flex max-w-[42rem] flex-wrap items-baseline gap-x-4 gap-y-1 border-b border-rule py-1.5 text-[11px]"
             >
               <div className="flex items-baseline gap-1">
-                <dt className="text-muted">この1問</dt>
+                <dt className="text-muted">{t("quiz.timingThis")}</dt>
                 <dd
                   className={`instrument font-semibold ${
                     isPersonalBest ? "text-correct" : "text-ink"
                   }`}
                 >
-                  {formatSeconds(elapsedMs)}秒
+                  {formatSeconds(elapsedMs)}
+                  {t("common.seconds")}
                 </dd>
               </div>
               {timing.correctCount > 0 && (
                 <>
                   <div className="flex items-baseline gap-1">
-                    <dt className="text-muted">正解の平均</dt>
+                    <dt className="text-muted">{t("quiz.timingAverage")}</dt>
                     <dd className="instrument font-semibold">
-                      {formatSeconds(timing.averageMs)}秒
+                      {formatSeconds(timing.averageMs)}
+                      {t("common.seconds")}
                     </dd>
                   </div>
                   <div className="flex items-baseline gap-1">
-                    <dt className="text-muted">正解の最速</dt>
+                    <dt className="text-muted">{t("quiz.timingFastest")}</dt>
                     <dd className="instrument font-semibold">
-                      {formatSeconds(timing.fastestMs)}秒
+                      {formatSeconds(timing.fastestMs)}
+                      {t("common.seconds")}
                     </dd>
                   </div>
                 </>
               )}
               {isPersonalBest && (
-                <p className="font-bold text-correct">このセッションで最速です</p>
+                <p className="font-bold text-correct">{t("quiz.personalBest")}</p>
               )}
-              {answeredCorrectly && !isPersonalBest && priorTiming.fastestMs !== null && elapsedMs - priorTiming.fastestMs >= 10 && (
-                <p className="text-muted">
-                  最速より {formatSeconds(elapsedMs - priorTiming.fastestMs)}秒 遅い
-                </p>
-              )}
+              {answeredCorrectly &&
+                !isPersonalBest &&
+                priorTiming.fastestMs !== null &&
+                elapsedMs - priorTiming.fastestMs >= 10 && (
+                  <p className="text-muted">
+                    {t("quiz.timingSlower", {
+                      sec: formatSeconds(elapsedMs - priorTiming.fastestMs),
+                    })}
+                  </p>
+                )}
             </dl>
           )}
 
           {/* 実践ケース: 正解の理由と、他の選択肢が合わない理由を並べる。 */}
-          {question.caseReason && question.caseDistractorReasons && (
+          {caseReason && caseReasons && (
             <div
               data-testid="case-reasons"
               className="mt-3 max-w-[42rem] border border-rule-strong border-l-2 border-l-ink bg-surface px-3 py-2"
             >
-              <p className="text-[10px] font-bold text-ink">なぜこの選択か</p>
-              <p className="mt-1 text-xs leading-relaxed text-ink-soft">
-                {question.caseReason}
-              </p>
-              <p className="mt-2 text-[10px] font-bold text-ink">他の選択肢が合わない理由</p>
+              <p className="text-[10px] font-bold text-ink">{t("quiz.whyThis")}</p>
+              <p className="mt-1 text-xs leading-relaxed text-ink-soft">{caseReason}</p>
+              <p className="mt-2 text-[10px] font-bold text-ink">{t("quiz.whyOthers")}</p>
               <ul className="mt-1 space-y-1">
-                {question.choices.map((choiceId, index) => {
+                {question.choices.map((choiceId) => {
                   if (choiceId === question.questionId) {
                     return null;
                   }
                   const choice = getQuestion(choiceId);
-                  const reason = question.caseDistractorReasons?.[index];
+                  const distractorIndex = practicalCase?.distractorIds.indexOf(choiceId) ?? -1;
+                  const reason =
+                    distractorIndex >= 0 ? caseReasons[distractorIndex] : undefined;
                   if (!choice || !reason) {
                     return null;
                   }
                   return (
                     <li key={choiceId} className="text-xs leading-relaxed text-ink-soft">
-                      <span className="font-bold text-ink">{choice.nameJa}</span>
+                      <span className="font-bold text-ink">{termName(locale, choice)}</span>
                       <span className="mt-0.5 block">{reason}</span>
                     </li>
                   );
@@ -953,8 +984,8 @@ export function QuizClient({
           <div className="mt-3 flex flex-col gap-1.5 border-t border-rule pt-2 sm:flex-row-reverse sm:items-center sm:justify-end sm:gap-4">
             <p className="text-[11px] text-muted">
               {autoRevealRemainingMs !== null
-                ? `あと ${(autoRevealRemainingMs / 1000).toFixed(1)} 秒で次へ`
-                : "Enter / Space でも次へ進めます"}
+                ? t("quiz.autoIn", { sec: (autoRevealRemainingMs / 1000).toFixed(1) })
+                : t("quiz.enterHint")}
             </p>
             <button
               type="button"
@@ -963,10 +994,12 @@ export function QuizClient({
               className="focus-ring flex w-full items-baseline justify-between gap-3 bg-ink px-5 py-3 text-paper transition-colors hover:bg-ink-soft sm:w-auto sm:min-w-[14rem]"
             >
               <span className="text-sm font-bold">
-                {isLastQuestion ? "結果を見る" : "次の問題へ"}
+                {isLastQuestion ? t("quiz.seeResult") : t("quiz.next")}
               </span>
               <span className="instrument text-[10px] text-paper/70">
-                {isLastQuestion ? "集計" : `${session.timeLimitSec}s`}
+                {isLastQuestion
+                  ? t("result.title")
+                  : `${session.timeLimitSec}${t("common.seconds")}`}
               </span>
             </button>
           </div>
@@ -975,9 +1008,9 @@ export function QuizClient({
 
       <p className="sr-only" aria-live="polite">
         {answering
-          ? `第${state.index + 1}問です。制限時間は${session.timeLimitSec}秒です。`
+          ? t("quiz.srQuestion", { index: state.index + 1, sec: session.timeLimitSec })
           : showingExplanation
-            ? "タイマーは停止しています。解説を読んで次へ進んでください。"
+            ? t("quiz.srPaused")
             : ""}
       </p>
     </main>
