@@ -139,17 +139,15 @@ describe("実践ケース（Issue #19）", () => {
       expect(item.choices).toHaveLength(4);
       expect(new Set(item.choices).size).toBe(4);
       expect(item.choices).toContain(item.questionId);
-      expect(item.casePrompt?.trim()).toBeTruthy();
-      expect(item.caseReason?.trim()).toBeTruthy();
-      expect(item.caseDistractorReasons).toHaveLength(4);
+      expect(item.caseId?.trim()).toBeTruthy();
 
-      // 正解の位置の理由が、そのケースの正解理由と一致する。
-      // 同じ用語を問うケースが複数あるので、出題文で照合する。
-      const source = PRACTICAL_CASES.find((entry) => entry.prompt === item.casePrompt);
+      // 実践ケースの id から出題元を引ける。正解の用語と一致する。
+      const source = PRACTICAL_CASES.find((entry) => entry.id === item.caseId);
       expect(source).toBeDefined();
       expect(source?.answerId).toBe(item.questionId);
-      const correctIndex = item.choices.indexOf(item.questionId);
-      expect(item.caseDistractorReasons?.[correctIndex]).toBe(source?.reason);
+      for (const choice of item.choices) {
+        expect(getQuestion(choice)).toBeDefined();
+      }
     }
   });
 
@@ -157,6 +155,7 @@ describe("実践ケース（Issue #19）", () => {
     const quiz = createPracticalSession({ questionCount: 1000, timeLimitSec: 5 });
     const ids = quiz.questions.map((item) => item.questionId);
     expect(ids.length).toBeLessThanOrEqual(PRACTICAL_CASES.length);
-    expect(new Set(quiz.questions.map((item) => item.casePrompt)).size).toBe(ids.length);
+    expect(new Set(quiz.questions.map((item) => item.caseId)).size).toBe(ids.length);
   });
 });
+

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LanguageSwitch } from "@/components/language-switch";
 
 /** 全画面共通の上端。細い罫線と、計器風の小さな数字だけで構成する。 */
 export function Masthead({ right }: { right?: React.ReactNode }) {
@@ -7,7 +8,10 @@ export function Masthead({ right }: { right?: React.ReactNode }) {
       <Link prefetch={false} href="/" className="focus-ring flex items-baseline gap-2">
         <span className="instrument text-xl font-semibold tracking-tight">UI RUSH</span>
       </Link>
-      {right ? <div className="text-[11px] text-muted">{right}</div> : null}
+      <div className="flex flex-wrap items-baseline justify-end gap-x-3 gap-y-1">
+        <LanguageSwitch />
+        {right ? <div className="text-[11px] text-muted">{right}</div> : null}
+      </div>
     </header>
   );
 }

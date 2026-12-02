@@ -52,14 +52,11 @@ export interface QuizQuestion {
   /** 正解を含む4択。並び順は出題時に確定済み。 */
   choices: string[];
   /**
-   * 実践ケースの出題文。設定されているときは reversePrompt より優先して表示する。
+   * 実践ケースのID。選択肢の理由や出題文を、表示言語ごとに引き直すために持つ。
+   * 設定されているときは reversePrompt より優先して出題文を表示する。
    * 選択肢は「正解＋そのケース固有の誤答3つ」で、他の問題から寄せない。
    */
-  casePrompt?: string;
-  /** 実践ケースの正解理由。回答後に表示する。 */
-  caseReason?: string;
-  /** 実践ケースの誤答ごとの理由。choices と同じ並び。 */
-  caseDistractorReasons?: string[];
+  caseId?: string;
 }
 
 export interface QuizSession {
@@ -302,7 +299,6 @@ export function createReverseSession({
  */
 function buildPracticalQuestion(practicalCase: PracticalCase, rng: Rng): QuizQuestion {
   const ids = [practicalCase.answerId, ...practicalCase.distractorIds];
-  const reasons = [practicalCase.reason, ...practicalCase.distractorReasons];
 
   // 正解と誤答の対応を保ったまま並べ替える。
   const order = shuffle(
@@ -312,10 +308,8 @@ function buildPracticalQuestion(practicalCase: PracticalCase, rng: Rng): QuizQue
 
   return {
     questionId: practicalCase.answerId,
+    caseId: practicalCase.id,
     choices: order.map((index) => ids[index]),
-    casePrompt: practicalCase.prompt,
-    caseReason: practicalCase.reason,
-    caseDistractorReasons: order.map((index) => reasons[index]),
   };
 }
 

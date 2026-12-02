@@ -11,6 +11,8 @@ import { elapsedMsForAnswer, formatSeconds, scoreForAnswer, summarizeScore } fro
 import { judgeSpotlightAnswer } from "@/lib/spotlight-timing";
 import { SpecimenFrame } from "@/components/ui-kit";
 import { InstructionExample } from "@/components/term-detail";
+import { termDescription, termName } from "@/lib/term-text";
+import { useLocale, useT } from "@/lib/use-locale";
 
 /**
  * 模擬画面に並べる部品。模式図はCSSだけで描く（デモをそのまま並べると縦に伸びるため）。
@@ -155,6 +157,8 @@ interface SpotlightResult {
 export function SpotlightClient({ timeLimitSec }: { timeLimitSec: TimeLimitSec }) {
   const router = useRouter();
   const { addAnswers } = useHistory();
+  const locale = useLocale();
+  const t = useT();
 
   const [targets] = useState<SpotlightTarget[]>(() => pickSpotlightTargets(8));
   const [index, setIndex] = useState(0);
@@ -250,9 +254,9 @@ export function SpotlightClient({ timeLimitSec }: { timeLimitSec: TimeLimitSec }
   if (!question || !target) {
     return (
       <main className="flex flex-1 flex-col">
-        <p className="text-sm text-muted">出題できる部品がありません。</p>
+        <p className="text-sm text-muted">{t("spotlight.notFound")}</p>
         <Link prefetch={false} href="/" className="focus-ring mt-3 w-fit bg-ink px-4 py-2 text-sm font-bold text-paper">
-          ホームへ
+          {t("common.backHome")}
         </Link>
       </main>
     );
@@ -275,7 +279,7 @@ export function SpotlightClient({ timeLimitSec }: { timeLimitSec: TimeLimitSec }
 
   return (
     <main className="flex flex-1 flex-col">
-      <h1 className="sr-only">UIパーツ探し</h1>
+      <h1 className="sr-only">{t("spotlight.title")}</h1>
 
       <header className="mb-3 border-b border-ink pb-2">
         <div className="flex items-baseline justify-between gap-3">
@@ -287,17 +291,17 @@ export function SpotlightClient({ timeLimitSec }: { timeLimitSec: TimeLimitSec }
             href="/"
             className="focus-ring text-[11px] text-muted underline underline-offset-4 hover:text-ink"
           >
-            やめる
+            {t("quiz.cancel")}
           </Link>
         </div>
         <div className="mt-1 flex items-end gap-4">
           <p
             role="timer"
             className="instrument shrink-0 text-4xl font-semibold leading-none"
-            aria-label={`残り時間 ${(remaining / 1000).toFixed(1)}秒`}
+            aria-label={t("spotlight.remainingAria", { sec: (remaining / 1000).toFixed(1) })}
           >
             {(remaining / 1000).toFixed(1)}
-            <span className="ml-1 text-xs font-medium text-muted">秒</span>
+            <span className="ml-1 text-xs font-medium text-muted">{t("common.seconds")}</span>
           </p>
           <div className="flex-1 pb-1">
             <div className="h-1.5 overflow-hidden bg-rule">
@@ -311,13 +315,13 @@ export function SpotlightClient({ timeLimitSec }: { timeLimitSec: TimeLimitSec }
       </header>
 
       <p className="mb-2 text-sm font-bold">
-        次のどれか1つを押してください:
-        <span className="ml-1 border-b-2 border-ink">{question.nameJa}</span>
+        {t("spotlight.instruction")}
+        <span className="ml-1 border-b-2 border-ink">{termName(locale, question)}</span>
       </p>
 
       <SpecimenFrame
-        label="模擬画面"
-        footer={<p className="text-[11px] text-muted">部品を直接押して答えます</p>}
+        label={t("spotlight.simulated")}
+        footer={<p className="text-[11px] text-muted">{t("spotlight.footer")}</p>}
       >
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {SPOTS.map((spot, spotIndex) => {
@@ -334,7 +338,7 @@ export function SpotlightClient({ timeLimitSec }: { timeLimitSec: TimeLimitSec }
                 role="button"
                 tabIndex={phase === "answering" ? 0 : -1}
                 aria-disabled={phase !== "answering"}
-                aria-label={`部品${spotIndex + 1}`}
+                aria-label={t("spotlight.part", { index: spotIndex + 1 })}
                 onClick={() => answer(spot.id, performance.now())}
                 onKeyDown={(event) => {
                   if (event.key === "Enter" || event.key === " ") {
@@ -354,11 +358,11 @@ export function SpotlightClient({ timeLimitSec }: { timeLimitSec: TimeLimitSec }
                   <Schematic id={spot.id} />
                 </span>
                 <span className="mt-1 block text-center text-[9px] text-muted">
-                  部品{spotIndex + 1}
+                  {t("spotlight.part", { index: spotIndex + 1 })}
                 </span>
                 {phase === "revealed" && isTarget && (
                   <span className="absolute right-0.5 top-0.5 bg-correct px-1 text-[9px] font-bold text-paper">
-                    正解
+                    {t("spotlight.markCorrect")}
                   </span>
                 )}
               </div>
@@ -374,20 +378,35 @@ export function SpotlightClient({ timeLimitSec }: { timeLimitSec: TimeLimitSec }
               last.hit === "correct" ? "text-correct" : "text-wrong"
             }`}
           >
-            {last.hit === "correct" ? "正解" : last.hit === "timeout" ? "時間切れ" : "不正解"}
+            {last.hit === "correct"
+              ? t("quiz.markCorrect")
+              : last.hit === "timeout"
+                ? t("result.timeout")
+                : t("result.incorrect")}
           </p>
           <p className="mt-1 text-sm font-bold">
-            {last.question.nameJa}
+            {termName(locale, last.question)}
             <span className="ml-2 text-xs font-medium text-muted">
-              {last.question.nameEn}（{last.question.reading}）
+              {last.question.nameEn}
+              {locale === "ja" ? `（${last.question.reading}）` : ""}
             </span>
           </p>
           <p className="mt-1 max-w-[42rem] text-xs leading-relaxed text-ink-soft">
-            {last.question.description}
+            {termDescription(locale, last.question)}
           </p>
           <p className="mt-2 border-y border-rule py-1.5 text-xs">
-            解答時間 <span className="instrument font-semibold">{formatSeconds(elapsedMsForAnswer(last.remainingMs, timeLimitMs(timeLimitSec)))}秒</span>
-            <span className="ml-4">この1問 <span className="instrument font-semibold">{lastScore?.total ?? 0}点</span></span>
+            {t("spotlight.answerTime")}{" "}
+            <span className="instrument font-semibold">
+              {formatSeconds(elapsedMsForAnswer(last.remainingMs, timeLimitMs(timeLimitSec)))}
+              {t("common.seconds")}
+            </span>
+            <span className="ml-4">
+              {t("spotlight.thisQuestion")}{" "}
+              <span className="instrument font-semibold">
+                {lastScore?.total ?? 0}
+                {t("common.points")}
+              </span>
+            </span>
           </p>
           <div className="mt-2 max-w-[42rem]">
             <InstructionExample question={last.question} />
@@ -398,16 +417,18 @@ export function SpotlightClient({ timeLimitSec }: { timeLimitSec: TimeLimitSec }
             data-testid="advance-button"
             className="focus-ring mt-3 flex w-full items-baseline justify-between gap-3 bg-ink px-5 py-3 text-paper sm:w-auto sm:min-w-[14rem]"
           >
-            <span className="text-sm font-bold">{isLast ? "結果を見る" : "次の問題へ"}</span>
+            <span className="text-sm font-bold">
+              {isLast ? t("quiz.seeResult") : t("quiz.next")}
+            </span>
             <span className="instrument text-[10px] text-paper/70">
-              {isLast ? "集計" : `${timeLimitSec}s`}
+              {isLast ? t("result.title") : `${timeLimitSec}s`}
             </span>
           </button>
         </section>
       )}
 
       <p className="sr-only" aria-live="polite">
-        {phase === "answering" ? `${question.nameJa}を探してください。` : ""}
+        {phase === "answering" ? t("spotlight.srFind", { name: termName(locale, question) }) : ""}
       </p>
     </main>
   );
