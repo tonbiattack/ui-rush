@@ -527,6 +527,36 @@ const extraEn6: Record<keyof typeof extraJa6, string> = {
   "notice.errorRetry": "Reload",
 };
 
+const extraJa7 = {
+  "mode.daily": "今日の10問",
+  "home.daily.title": "今日の10問",
+  "home.daily.desc": "日付で決まる、みんなと同じ10問",
+  "home.daily.note": "10問・1問5秒。日付が変わると問題も変わります。",
+  "home.daily.notPlayed": "今日はまだ解いていません",
+  "home.daily.today": "今日の結果 {correct}/{total}問・{score}点",
+  "home.daily.best": "自己ベスト {best}点",
+  "home.daily.start": "今日の10問を始める",
+  "home.daily.again": "もう一度挑戦",
+  "result.dailyDate": "今日の10問（{date}）",
+  "share.templateDaily":
+    "UI Rush の今日の10問（{date}）で {correct}/{total} 問正解（正答率 {accuracy}%・{score}点）。{url}",
+} as const;
+
+const extraEn7: Record<keyof typeof extraJa7, string> = {
+  "mode.daily": "Daily 10",
+  "home.daily.title": "Today's 10",
+  "home.daily.desc": "The same 10 questions for everyone, chosen by the date",
+  "home.daily.note": "10 questions, 5 seconds each. New questions at midnight.",
+  "home.daily.notPlayed": "Not played today",
+  "home.daily.today": "Today: {correct}/{total} correct · {score} pts",
+  "home.daily.best": "Best {best} pts",
+  "home.daily.start": "Start today's 10",
+  "home.daily.again": "Try again",
+  "result.dailyDate": "Today's 10 ({date})",
+  "share.templateDaily":
+    "I scored {correct}/{total} on UI Rush's daily 10 for {date} (accuracy {accuracy}% · {score} pts). {url}",
+};
+
 const jaAll = {
   ...ja,
   ...extraJa,
@@ -535,6 +565,7 @@ const jaAll = {
   ...extraJa4,
   ...extraJa5,
   ...extraJa6,
+  ...extraJa7,
 } as const;
 const enAll: Record<keyof typeof jaAll, string> = {
   ...en,
@@ -544,6 +575,7 @@ const enAll: Record<keyof typeof jaAll, string> = {
   ...extraEn4,
   ...extraEn5,
   ...extraEn6,
+  ...extraEn7,
 };
 
 export type MessageKey = keyof typeof jaAll;

@@ -10,6 +10,7 @@ import { getHistorySnapshot, useHistory } from "@/lib/use-history";
 import { dueQuestionIds, weakQuestionIds } from "@/lib/history";
 import { markOnboarded, useOnboarding } from "@/lib/use-onboarding";
 import { saveResult } from "@/lib/result-storage";
+import { recordDailyResult } from "@/lib/use-daily";
 import {
   COMBO_BONUS_MAX,
   COMBO_STEP,
@@ -35,6 +36,7 @@ import {
   createReverseSession,
   createSpacedSession,
   createTimeAttackSession,
+  createDailySession,
   currentQuestion,
   remainingMs,
   remainingSessionMs,
@@ -62,6 +64,7 @@ const MODE_KEYS: Record<QuizMode, MessageKey> = {
   spaced: "mode.spaced",
   spotlight: "mode.spotlight",
   practical: "mode.practical",
+  daily: "mode.daily",
 };
 
 const DemoPanel = memo(function DemoPanel({ demoType }: { demoType: string }) {
@@ -180,6 +183,10 @@ export function QuizClient({
     if (mode === "timeattack") {
       return createTimeAttackSession({ revealMode });
     }
+    if (mode === "daily") {
+      // 問題数と制限時間は日付から決まる固定値なので、URLの指定は使わない。
+      return createDailySession({ revealMode });
+    }
     return createQuizSession({ questionCount, timeLimitSec, mode, revealMode });
   });
   const [state, setState] = useState<QuizState | null>(() =>
@@ -245,6 +252,7 @@ export function QuizClient({
     }
     finishedRef.current = true;
     const finalScore = summarizeScore(state.answers, timeLimitMs(session.timeLimitSec));
+    const dailyDateKey = session.dailyDateKey;
     saveResult({
       mode: session.mode,
       timeLimitSec: session.timeLimitSec,
@@ -255,7 +263,16 @@ export function QuizClient({
       elapsedMs: performance.now() - state.startedAt,
       score: finalScore.total,
       maxCombo: finalScore.maxCombo,
+      dailyDateKey,
     });
+    if (dailyDateKey) {
+      // 同じ日付の結果は上書きし、自己ベストはスコアが上回ったときだけ更新する。
+      recordDailyResult(dailyDateKey, {
+        score: finalScore.total,
+        correct: state.answers.filter((item) => item.outcome === "correct").length,
+        total: session.questions.length,
+      });
+    }
     router.replace("/result");
   }, [state, session, router]);
 

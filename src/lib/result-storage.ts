@@ -30,6 +30,8 @@ export interface StoredResult {
   maxCombo?: number;
   /** UIパーツ探しの回答時間が実測されているときだけ true（旧結果との区別）。 */
   timingRecorded?: boolean;
+  /** 今日の10問の出題日（YYYY-MM-DD）。daily 以外では未設定。 */
+  dailyDateKey?: string;
   finishedAt: string;
 }
 
@@ -109,6 +111,10 @@ export function parseStoredResult(raw: string | null): StoredResult | null {
         ? Math.max(0, Math.floor(candidate.maxCombo))
         : undefined,
     timingRecorded: candidate.timingRecorded === true,
+    dailyDateKey:
+      typeof candidate.dailyDateKey === "string" && /^\d{4}-\d{2}-\d{2}$/.test(candidate.dailyDateKey)
+        ? candidate.dailyDateKey
+        : undefined,
     finishedAt: typeof candidate.finishedAt === "string" ? candidate.finishedAt : "",
   };
 }
