@@ -96,10 +96,12 @@ export function DictionaryClient() {
                 <li key={question.id} className="border-b border-rule py-3">
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                     <h2 className="text-sm font-bold">{termName(locale, question)}</h2>
-                    <span className="instrument text-[11px] text-muted">
-                      {question.nameEn}
-                      {locale === "ja" ? `（${question.reading}）` : ""}
-                    </span>
+                    {locale === "ja" ? (
+                      <span className="instrument text-[11px] text-muted">
+                        {question.nameEn}
+                        {question.reading ? `（${question.reading}）` : ""}
+                      </span>
+                    ) : null}
                     <span className="border border-rule-strong px-1.5 py-px text-[10px] text-muted">
                       {categoryLabel(locale, question.category)}
                     </span>

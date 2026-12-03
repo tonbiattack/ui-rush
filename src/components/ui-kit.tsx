@@ -131,7 +131,7 @@ export function SpecimenFrame({
       <span aria-hidden="true" className="absolute -right-px -top-px h-2 w-2 border-r border-t border-ink" />
       <span aria-hidden="true" className="absolute -bottom-px -left-px h-2 w-2 border-b border-l border-ink" />
       <span aria-hidden="true" className="absolute -bottom-px -right-px h-2 w-2 border-b border-r border-ink" />
-      <p className="border-b border-rule px-3 py-1 text-[10px] font-medium tracking-wide text-muted">
+      <p className="border-b border-rule px-3 py-1 text-[11px] font-medium tracking-wide text-muted">
         {label}
       </p>      <div className="bg-paper p-3 sm:p-4">{children}</div>
       {footer ? <div className="border-t border-rule px-3 py-1.5">{footer}</div> : null}

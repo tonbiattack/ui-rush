@@ -480,10 +480,12 @@ export function ResultClient() {
                   <div className="flex items-baseline justify-between gap-3">
                     <p className="text-sm font-bold">
                       {termName(locale, item.question)}
-                      <span className="ml-2 text-[11px] font-medium text-muted">
-                        {item.question.nameEn}
-                        {locale === "ja" ? `（${item.question.reading}）` : ""}
-                      </span>
+                      {locale === "ja" ? (
+                        <span className="ml-2 text-[11px] font-medium text-muted">
+                          {item.question.nameEn}
+                          {item.question.reading ? `（${item.question.reading}）` : ""}
+                        </span>
+                      ) : null}
                     </p>
                     <span
                       className={`instrument shrink-0 text-[11px] font-semibold ${

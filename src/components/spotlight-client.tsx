@@ -386,10 +386,12 @@ export function SpotlightClient({ timeLimitSec }: { timeLimitSec: TimeLimitSec }
           </p>
           <p className="mt-1 text-sm font-bold">
             {termName(locale, last.question)}
-            <span className="ml-2 text-xs font-medium text-muted">
-              {last.question.nameEn}
-              {locale === "ja" ? `（${last.question.reading}）` : ""}
-            </span>
+            {locale === "ja" ? (
+              <span className="ml-2 text-xs font-medium text-muted">
+                {last.question.nameEn}
+                {last.question.reading ? `（${last.question.reading}）` : ""}
+              </span>
+            ) : null}
           </p>
           <p className="mt-1 max-w-[42rem] text-xs leading-relaxed text-ink-soft">
             {termDescription(locale, last.question)}
