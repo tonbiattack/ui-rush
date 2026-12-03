@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useHistory } from "@/lib/use-history";
 import { useSettings, saveSettings, type Settings } from "@/lib/use-settings";
+import { useDailyRecord } from "@/lib/use-daily";
+import { dailyDateKey } from "@/lib/daily";
 import { bestScoreFor, scoreKey, useBestScores } from "@/lib/use-best-scores";
 import { dueCount, totalAnswered, weakQuestionIds, type History } from "@/lib/history";
 import { CONFUSABLE_PAIRS, KEYBOARD_QUESTIONS, QUESTIONS } from "@/lib/questions";
@@ -27,6 +29,26 @@ import {
 
 const cx = (...values: Array<string | false | null | undefined>) =>
   values.filter(Boolean).join(" ");
+
+/**
+ * 日付が変わったことを知らせる購読。日付をまたいでタブを開いたままでも、
+ * 戻ってきたときや1分ごとの再確認で「今日」が更新される。
+ */
+function subscribeToDayChange(onChange: () => void): () => void {
+  const onVisible = () => {
+    if (document.visibilityState === "visible") {
+      onChange();
+    }
+  };
+  const timer = window.setInterval(onChange, 60_000);
+  document.addEventListener("visibilitychange", onVisible);
+  window.addEventListener("focus", onVisible);
+  return () => {
+    window.clearInterval(timer);
+    document.removeEventListener("visibilitychange", onVisible);
+    window.removeEventListener("focus", onVisible);
+  };
+}
 
 function SettingOptions<T extends number>({
   options,
@@ -148,6 +170,12 @@ export default function HomePage() {
   const reviewDue = useMemo(() => dueCount(history), [history]);
   const best = useBestScores();
   const normalBest = bestScoreFor(best, scoreKey("normal", questionCount, timeLimitSec));
+  const daily = useDailyRecord();
+
+  // 日付は端末のローカル時刻で決める。ビルド時の日付を焼き込まないよう、
+  // サーバー側は null、クライアント側だけ実際の日付を返す。
+  const todayKey = useSyncExternalStore(subscribeToDayChange, dailyDateKey, () => null);
+  const todayResult = todayKey ? daily.days[todayKey] : undefined;
 
   // 直前の状態を関数形式で受け取るので、連続で押しても取りこぼさない。
   const update = (patch: Partial<Settings>) =>
@@ -172,6 +200,11 @@ export default function HomePage() {
   const start = (mode: QuizMode) => {
     const count = mode === "confusable" ? CONFUSABLE_PAIRS.length * 2 : questionCount;
     router.push(`/quiz?count=${count}&time=${timeLimitSec}&mode=${mode}&reveal=${revealMode}`);
+  };
+
+  const startDaily = () => {
+    // 出題内容は日付だけで決まる。URLの count/time は表示用で、セッション側は固定値を使う。
+    router.push(`/quiz?mode=daily&count=10&time=5&reveal=${revealMode}`);
   };
 
   const revealLabel =
@@ -204,6 +237,44 @@ export default function HomePage() {
             {normalBest > 0 ? t("home.bestSuffix", { best: normalBest }) : ""}
           </span>
         </button>
+
+        {/* 毎日同じ10問を出す導線。日付が変わると問題も入れ替わる。 */}
+        <section aria-label={t("home.daily.title")} className="border border-ink bg-surface px-4 py-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+            <div>
+              <h2 className="text-sm font-bold">
+                {t("home.daily.title")}
+                {todayKey && (
+                  <span className="instrument ml-2 text-[11px] font-medium text-muted">{todayKey}</span>
+                )}
+              </h2>
+              <p className="mt-0.5 text-[11px] leading-snug text-muted">{t("home.daily.desc")}</p>
+            </div>
+            <button
+              type="button"
+              onClick={startDaily}
+              className="focus-ring border border-ink bg-ink px-4 py-2 text-xs font-bold text-paper transition-colors hover:bg-ink-soft"
+            >
+              {todayResult ? t("home.daily.again") : t("home.daily.start")}
+            </button>
+          </div>
+          <p className="mt-2 border-t border-rule pt-2 text-[11px] text-ink-soft">
+            {todayResult
+              ? t("home.daily.today", {
+                  correct: todayResult.correct,
+                  total: todayResult.total,
+                  score: todayResult.score,
+                })
+              : t("home.daily.notPlayed")}
+            {daily.best && (
+              <span className="ml-2 text-muted">
+                {t("home.daily.best", { best: daily.best.score })}
+              </span>
+            )}
+          </p>
+          <p className="mt-0.5 text-[10px] text-muted">{t("home.daily.note")}</p>
+        </section>
+
         <div className="grid gap-2 sm:grid-cols-2">
           <button
             type="button"

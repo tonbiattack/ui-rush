@@ -10,6 +10,13 @@ import {
 } from "./questions";
 import { sample, shuffle, type Rng } from "./random";
 import { PRACTICAL_CASES, type PracticalCase } from "./practical-cases";
+import {
+  DAILY_QUESTION_COUNT,
+  DAILY_TIME_LIMIT_SEC,
+  dailyDateKey,
+  dailySeed,
+  seededRng,
+} from "./daily";
 
 export const TIME_LIMIT_OPTIONS = [3, 5, 8] as const;
 export const DEFAULT_TIME_LIMIT_SEC = 5 as const;
@@ -29,6 +36,7 @@ export type QuestionCount = (typeof QUESTION_COUNT_OPTIONS)[number];
  * - keyboard: キーボード操作の用語
  * - timeattack: 60秒で何問解けるか
  * - spaced: 忘却曲線に合わせた今日の復習
+ * - daily: 日付から決まる、その日共通の10問
  */
 export type QuizMode =
   | "normal"
@@ -39,7 +47,8 @@ export type QuizMode =
   | "timeattack"
   | "spaced"
   | "spotlight"
-  | "practical";
+  | "practical"
+  | "daily";
 /**
  * 正誤と解説を見せたあとの進め方。
  * - manual: タイマーを止めて待機し、ユーザーが「次へ」を押すまで進まない（既定）
@@ -74,6 +83,11 @@ export interface QuizSession {
    * タイムアタックは短くしてテンポを優先する。
    */
   revealMs?: number;
+  /**
+   * 今日の10問で出題した日付（YYYY-MM-DD）。日付をまたいだ結果の保存に使う。
+   * daily 以外のモードでは未設定。
+   */
+  dailyDateKey?: string;
 }
 
 export type AnswerOutcome = "correct" | "incorrect" | "timeout";
@@ -133,7 +147,8 @@ export function isQuizMode(value: unknown): value is QuizMode {
     value === "timeattack" ||
     value === "spaced" ||
     value === "spotlight" ||
-    value === "practical"
+    value === "practical" ||
+    value === "daily"
   );
 }
 
@@ -454,6 +469,41 @@ export function createConfusableSession({
     timeLimitSec,
     revealMode,
     questions: shuffle(questions, rng),
+  };
+}
+
+/**
+ * 今日の10問: 日付から出題を決める。同じ日付なら、端末や再読み込みに関係なく
+ * 同じ10問・同じ選択肢順になる。日付が変われば別の10問になる。
+ */
+export function createDailySession({
+  dateKey = dailyDateKey(),
+  revealMode = "manual",
+}: {
+  dateKey?: string;
+  revealMode?: RevealMode;
+} = {}): QuizSession {
+  const rng = seededRng(dailySeed(dateKey));
+  const pickedIds = sample(
+    QUESTIONS.map((question) => question.id),
+    Math.min(DAILY_QUESTION_COUNT, QUESTIONS.length),
+    rng,
+  );
+
+  const questions = pickedIds.map((id) => {
+    const question = QUESTIONS_BY_ID.get(id);
+    if (!question) {
+      throw new Error(`Unknown question id: ${id}`);
+    }
+    return { questionId: id, choices: buildChoices(question, rng, QUESTIONS) };
+  });
+
+  return {
+    mode: "daily",
+    timeLimitSec: DAILY_TIME_LIMIT_SEC,
+    revealMode,
+    dailyDateKey: dateKey,
+    questions,
   };
 }
 

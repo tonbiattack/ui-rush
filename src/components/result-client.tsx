@@ -103,6 +103,7 @@ const MODE_KEYS: Record<QuizMode, MessageKey> = {
   spaced: "mode.spaced",
   spotlight: "mode.spotlight",
   practical: "mode.practical",
+  daily: "mode.daily",
 };
 
 /** 結果の共有。得点と正答率だけを載せ、学習履歴は含めない。 */
@@ -205,6 +206,16 @@ export function ResultClient() {
     }
     const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
     const url = typeof window === "undefined" ? "" : `${window.location.origin}${basePath}/`;
+    if (stored.mode === "daily" && stored.dailyDateKey) {
+      return t("share.templateDaily", {
+        date: stored.dailyDateKey,
+        correct: data.summary.correct,
+        total: data.summary.total,
+        accuracy: data.summary.accuracy,
+        score: formatPoints(data.score),
+        url,
+      });
+    }
     return t("share.template", {
       mode: t(MODE_KEYS[stored.mode]),
       correct: data.summary.correct,
@@ -286,6 +297,11 @@ export function ResultClient() {
                 stored.revealMode === "auto" ? t("reveal.auto") : t("reveal.manual")
               }`}
         </p>
+        {stored.mode === "daily" && stored.dailyDateKey && (
+          <p className="mt-0.5 text-[11px] text-muted">
+            {t("result.dailyDate", { date: stored.dailyDateKey })}
+          </p>
+        )}
         <div className="mt-1 flex items-end gap-3">
           <p className="instrument text-6xl font-semibold leading-none">
             {summary.correct}
