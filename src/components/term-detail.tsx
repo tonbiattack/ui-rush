@@ -22,8 +22,8 @@ export function InstructionExample({
   const t = useT();
   return (
     <div className={`border border-ink bg-ink px-3 py-2 text-paper ${className}`}>
-      <p className="text-[10px] font-bold text-paper/60">{t("term.instruction")}</p>
-      <p className="mt-1 text-xs leading-relaxed">
+      <p className="text-[11px] font-bold text-paper/75">{t("term.instruction")}</p>
+      <p className="mt-1 text-sm leading-relaxed">
         「{termInstruction(locale, question)}」
       </p>
     </div>
@@ -66,10 +66,10 @@ export function DistinctionNote({
     <div
       className={`border border-rule-strong border-l-2 border-l-ink bg-surface px-3 py-2 ${className}`}
     >
-      <p className="text-[10px] font-bold text-ink">{t("term.distinction")}</p>
+      <p className="text-[11px] font-bold text-ink">{t("term.distinction")}</p>
       <ul className="mt-1 space-y-1.5">
         {items.map(({ partner, distinction }) => (
-          <li key={partner.id} className="text-xs leading-relaxed text-ink-soft">
+          <li key={partner.id} className="text-sm leading-relaxed text-ink-soft">
             <span className="font-bold text-ink">
               {termName(locale, question)} {locale === "ja" ? "と" : "and"}{" "}
               {termName(locale, partner)}
@@ -89,11 +89,13 @@ export function TermSummary({ question }: { question: Question }) {
     <div>
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
         <h3 className="text-base font-bold leading-tight">{termName(locale, question)}</h3>
-        <span className="instrument text-[11px] text-muted">
-          {question.nameEn}
-          {locale === "ja" ? `（${question.reading}）` : ""}
-        </span>
-        <span className="border border-rule-strong px-1.5 py-px text-[10px] text-muted">
+        {locale === "ja" ? (
+          <span className="instrument text-xs text-muted">
+            {question.nameEn}
+            {question.reading ? `（${question.reading}）` : ""}
+          </span>
+        ) : null}
+        <span className="border border-rule-strong px-1.5 py-px text-[11px] text-muted">
           {categoryLabel(locale, question.category)}
         </span>
       </div>

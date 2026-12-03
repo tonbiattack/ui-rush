@@ -334,19 +334,19 @@ export function QuizClient({
     state && state.index >= state.session.questions.length - 1,
   );
 
-  // 回答したら解説へ視線を移す。スクロール位置だけを動かし、演出は加えない。
-  const revealRef = useRef<HTMLElement>(null);
+  // 回答したら判定へ視線を移す。スクロール位置だけを動かし、演出は加えない。
+  const verdictRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!showingExplanation) {
       return;
     }
-    const node = revealRef.current;
+    const node = verdictRef.current;
     if (!node) {
       return;
     }
     const rect = node.getBoundingClientRect();
     // 既に画面内に見えているなら何もしない。
-    if (rect.top < window.innerHeight * 0.6) {
+    if (rect.top < window.innerHeight * 0.7) {
       return;
     }
     node.scrollIntoView({ block: "start", behavior: "auto" });
@@ -469,8 +469,11 @@ export function QuizClient({
   // 得点は回答した瞬間に増える（数字が跳ねるのを見せる）。
   const scoreBefore = summarizeScore(settledAnswers, limitMs).total;
   const runningScore = scoreBefore + (earned?.total ?? 0);
-  const comboActive = streakBefore > 0;
-  const comboAtMax = streakBefore * COMBO_STEP >= COMBO_BONUS_MAX;
+  // 表示は「回答後の連続数」。正解なら1つ増え、誤答なら0に戻る。
+  const comboShown = answer ? (answeredCorrectly ? streakBefore + 1 : 0) : streakBefore;
+  const comboActive = comboShown > 0;
+  const comboAtMax = comboShown * COMBO_STEP >= COMBO_BONUS_MAX;
+  const wonCombo = Boolean(answer && answeredCorrectly && comboShown >= 2);
 
   // 解答時間。出題中は経過をそのまま数え、回答後は確定値を出す。
   const elapsedMs = answering
@@ -512,11 +515,11 @@ export function QuizClient({
       <header className="mb-4 border-b border-ink pb-2">
         <div className="flex items-baseline justify-between gap-3">
           <div className="flex items-baseline gap-3">
-            <p className="instrument text-sm font-semibold">
+            <p className="instrument text-base font-semibold">
               {String(state.index + 1).padStart(2, "0")}
               <span className="text-muted"> / {state.session.questions.length}</span>
             </p>
-            <p className="text-[11px] text-muted">
+            <p className="text-xs text-muted">
               {t(MODE_KEYS[session.mode])}
               {isTimeAttack
                 ? ` · ${t("quiz.limitEach", { count: session.timeLimitSec })}`
@@ -526,7 +529,7 @@ export function QuizClient({
           <Link
             prefetch={false}
             href="/"
-            className="focus-ring text-[11px] text-muted underline underline-offset-4 hover:text-ink"
+            className="focus-ring text-xs text-muted underline underline-offset-4 hover:text-ink"
           >
             {t("quiz.cancel")}
           </Link>
@@ -544,7 +547,7 @@ export function QuizClient({
             }`}
           >
             {((isTimeAttack ? (sessionRemaining ?? 0) : liveRemaining) / 1000).toFixed(1)}
-            <span className="ml-1 text-xs font-medium text-muted">{t("common.seconds")}</span>
+            <span className="ml-1 text-sm font-medium text-muted">{t("common.seconds")}</span>
           </p>
           <div className="flex flex-1 flex-col gap-1 pb-1">
             <div
@@ -572,7 +575,7 @@ export function QuizClient({
             </div>
             <p
               data-testid="timer-status"
-              className="min-h-4 text-[11px] leading-4 text-muted"
+              className="min-h-5 text-xs leading-5 text-muted"
             >
               {isTimeAttack
                 ? t("quiz.timeAttackCorrect", {
@@ -592,21 +595,23 @@ export function QuizClient({
         {/* 得点レール: 速く答えるほど増える点、解答秒数、連続正解の伸びを並べる。 */}
         <dl className="mt-2 grid grid-cols-4 divide-x divide-rule border-t border-rule pt-2">
           <div className="pr-2">
-            <dt className="text-[10px] text-muted">{t("quiz.scoreLabel")}</dt>
+            <dt className="text-[11px] leading-tight text-muted">{t("quiz.scoreLabel")}</dt>
             <dd
               data-testid="running-score"
-              className="instrument mt-0.5 text-lg font-semibold leading-none"
+              className="instrument mt-1 text-xl font-semibold leading-none"
             >
-              {formatPoints(runningScore)}
+              <span key={`running-${state.index}-${runningScore}`} className="score-pop inline-block">
+                {formatPoints(runningScore)}
+              </span>
             </dd>
           </div>
           <div className="px-2">
-            <dt className="text-[10px] text-muted">
+            <dt className="text-[11px] leading-tight text-muted">
               {showingExplanation ? t("quiz.scoreThis") : t("quiz.scorePotential")}
             </dt>
             <dd
               data-testid="question-score"
-              className={`instrument mt-0.5 text-lg font-semibold leading-none ${
+              className={`instrument mt-1 text-xl font-semibold leading-none ${
                 earned
                   ? earned.total > 0
                     ? "text-correct"
@@ -614,41 +619,48 @@ export function QuizClient({
                   : "text-ink"
               }`}
             >
-              {earned
-                ? earned.total > 0
-                  ? `+${formatPoints(earned.total)}`
-                  : "0"
-                : formatPoints(potential?.total ?? 0)}
+              <span key={`earned-${state.index}`} className={earned ? "score-pop inline-block" : "inline-block"}>
+                {earned
+                  ? earned.total > 0
+                    ? `+${formatPoints(earned.total)}`
+                    : "0"
+                  : formatPoints(potential?.total ?? 0)}
+              </span>
             </dd>
           </div>
           <div className="px-2">
-            <dt className="text-[10px] text-muted">
+            <dt className="text-[11px] leading-tight text-muted">
               {showingExplanation ? t("quiz.answerTimeLabel") : t("quiz.scoreElapsed")}
             </dt>
-            <dd className="mt-0.5 flex items-baseline gap-1">
+            <dd className="mt-1 flex items-baseline gap-1">
               <span
                 data-testid="elapsed-seconds"
-                className={`instrument text-lg font-semibold leading-none ${
+                className={`instrument text-xl font-semibold leading-none ${
                   isPersonalBest ? "text-correct" : "text-ink"
                 }`}
               >
                 {formatSeconds(elapsedMs)}
               </span>
-              <span className="text-[10px] text-muted">{t("common.seconds")}</span>
+              <span className="text-[11px] text-muted">{t("common.seconds")}</span>
             </dd>
           </div>
           <div className="pl-2">
-            <dt className="text-[10px] text-muted">{t("quiz.scoreStreak")}</dt>
-            <dd className="mt-0.5 flex items-baseline gap-1">
+            <dt className="text-[11px] leading-tight text-muted">{t("quiz.scoreStreak")}</dt>
+            <dd className="mt-1 flex items-baseline gap-1">
               <span
                 data-testid="combo-count"
-                className={`instrument text-lg font-semibold leading-none ${
+                className={`instrument text-xl font-semibold leading-none ${
                   comboActive ? "text-correct" : "text-muted"
                 }`}
               >
-                {streakBefore}
+                <span
+                  key={`combo-${state.index}-${comboShown}`}
+                  className={`inline-block ${answer && answeredCorrectly && comboShown >= 2 ? "combo-pop" : ""}`}
+                >
+                  {comboShown}
+                </span>
               </span>
-              <span className="text-[10px] text-muted">
+              <span className="text-[11px] text-muted">
                 {comboAtMax ? t("quiz.scoreMax") : t("quiz.scorePerQuestion", { points: COMBO_STEP })}
               </span>
             </dd>
@@ -659,7 +671,7 @@ export function QuizClient({
         {showOnboarding && state.index === 0 && !answer && (
           <p
             data-testid="onboarding-note"
-            className="mt-2 border-l-2 border-l-ink bg-surface px-2 py-1.5 text-[11px] leading-relaxed text-ink-soft"
+            className="mt-2 border-l-2 border-l-ink bg-surface px-2 py-1.5 text-xs leading-relaxed text-ink-soft"
           >
             {t("quiz.onboardingBody")}
             <button
@@ -683,7 +695,7 @@ export function QuizClient({
               <SpecimenFrame
                 label={promptText ? t("quiz.specimenRequirement") : t("quiz.specimenDemo")}
                 footer={
-                  <p className="text-[11px] text-muted">
+                  <p className="text-xs text-muted">
                     {session.mode === "confusable"
                       ? t("quiz.footerConfusable")
                       : session.mode === "reverse" || session.mode === "spaced"
@@ -697,7 +709,7 @@ export function QuizClient({
                 }
               >
                 {promptText ? (
-                  <div className="flex min-h-56 flex-col justify-center gap-3 sm:min-h-64">
+                  <div className="flex min-h-44 flex-col justify-center gap-3 sm:min-h-52">
                     <p className="text-base font-bold leading-relaxed sm:text-lg">
                       {promptText}
                     </p>
@@ -706,11 +718,11 @@ export function QuizClient({
                         <DemoPanel key={question.questionId} demoType={questionData.demoType} />
                       </div>
                     ) : (
-                      <p className="text-[11px] text-muted">{t("quiz.demoAfterAnswer")}</p>
+                      <p className="text-xs text-muted">{t("quiz.demoAfterAnswer")}</p>
                     )}
                   </div>
                 ) : (
-                  <div className="flex min-h-56 flex-col justify-center sm:min-h-64">
+                  <div className="flex min-h-44 flex-col justify-center sm:min-h-52">
                     <DemoPanel key={question.questionId} demoType={questionData.demoType} />
                   </div>
                 )}
@@ -739,7 +751,7 @@ export function QuizClient({
         {/* 回答ブロック */}
         <section aria-label={t("quiz.choicesAria")} className="flex flex-col gap-2">
           <div className="flex items-baseline justify-between gap-2">
-            <p className="text-[11px] text-muted">
+            <p className="text-xs text-muted">
               {showingExplanation ? t("quiz.hintChosen") : t("quiz.hintKeys")}
             </p>
             {speech.supported && (
@@ -747,20 +759,23 @@ export function QuizClient({
                 type="button"
                 onClick={speech.listening ? speech.stop : speech.start}
                 disabled={Boolean(answer)}
-                className="focus-ring border border-rule-strong px-2 py-0.5 text-[11px] font-bold disabled:opacity-40"
+                className="focus-ring border border-rule-strong px-2 py-0.5 text-xs font-bold disabled:opacity-40"
                 aria-pressed={speech.listening}
               >
                 {speech.listening ? t("quiz.voiceListening") : t("quiz.voiceAnswer")}
               </button>
             )}
           </div>
-          {speech.error && <p className="text-[11px] text-wrong">{speech.error}</p>}
+          {speech.error && <p className="text-xs text-wrong">{speech.error}</p>}
           {speech.transcript && (
-            <p className="text-[11px] text-muted">
+            <p className="text-xs text-muted">
               {t("quiz.voiceHeard", { text: speech.transcript })}
             </p>
           )}
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
+          <div
+            key={`choices-${state.index}`}
+            className="question-in grid gap-2 sm:grid-cols-2 lg:grid-cols-1"
+          >
             {question.choices.map((choiceId, index) => {
               const choice = getQuestion(choiceId);
               if (!choice) {
@@ -782,7 +797,8 @@ export function QuizClient({
                   mark = t("quiz.markYourAnswer");
                   markColor = "text-wrong";
                 } else {
-                  tone = "border-rule bg-surface opacity-55";
+                  // 無効になった選択肢は読める濃さを残す（色だけで正誤を伝えない）。
+                  tone = "border-rule bg-surface";
                 }
               }
 
@@ -793,126 +809,190 @@ export function QuizClient({
                   disabled={Boolean(answer)}
                   onClick={() => handleAnswer(choiceId)}
                   aria-label={`${index + 1}. ${termName(locale, choice)}`}
-                  className={`focus-ring flex min-h-14 items-center gap-3 border px-3 py-2 text-left transition-colors disabled:cursor-default ${tone}`}
+                  className={`focus-ring flex min-h-14 items-center gap-3 border px-3 py-2 text-left transition-colors disabled:cursor-default disabled:opacity-65 ${tone}`}
                 >
                   <span
                     aria-hidden="true"
-                    className="instrument w-5 shrink-0 text-xs font-semibold text-muted"
+                    className="instrument w-5 shrink-0 text-sm font-semibold text-muted"
                   >
                     {CHOICE_KEYS[index]}
                   </span>
                   <span className="flex-1">
-                    <span className="block text-sm font-bold leading-tight">
+                    <span className="block text-base font-bold leading-tight">
                       {termName(locale, choice)}
                     </span>
-                    <span className="instrument block text-[11px] text-muted">
-                      {choice.nameEn}
-                    </span>
+                    {locale === "ja" && choice.nameEn ? (
+                      <span className="instrument block text-xs text-muted">
+                        {choice.nameEn}
+                      </span>
+                    ) : null}
                   </span>
                   {mark && (
-                    <span className={`shrink-0 text-[10px] font-bold ${markColor}`}>{mark}</span>
+                    <span className={`shrink-0 text-xs font-bold ${markColor}`}>{mark}</span>
                   )}
                 </button>
               );
             })}
           </div>
           {!showingExplanation && (
-            <p className="text-[11px] text-muted">{t("quiz.enterHint")}</p>
+            <p className="text-xs text-muted">{t("quiz.enterHint")}</p>
+          )}
+
+          {/* 判定・短い解説・次へ。回答後は、スクロールせずに次へ進める位置へ置く。 */}
+          {answer && (
+            <div
+              ref={verdictRef}
+              role="status"
+              aria-live="assertive"
+              className="verdict-in mt-1 scroll-mt-2 border-t-2 border-ink pt-2"
+            >
+              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                <p
+                  className={`instrument text-2xl font-semibold ${
+                    answeredCorrectly
+                      ? "text-correct"
+                      : timedOut
+                        ? "text-timeout"
+                        : "text-wrong"
+                  }`}
+                >
+                  {answeredCorrectly
+                    ? t("result.correct")
+                    : timedOut
+                      ? t("result.timeout")
+                      : t("result.incorrect")}
+                </p>
+                <p className="text-base font-bold leading-tight">{name}</p>
+              </div>
+              {locale === "ja" ? (
+                <p className="instrument mt-0.5 text-xs text-muted">
+                  {questionData.nameEn}
+                  {questionData.reading ? `（${questionData.reading}）` : ""}
+                </p>
+              ) : null}
+              <p className="mt-1 text-sm leading-relaxed text-ink-soft">
+                {termDescription(locale, questionData)}
+              </p>
+              <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                <p className="flex items-baseline gap-2">
+                  {earned && (
+                    <span
+                      key={`gain-${state.index}`}
+                      className={`score-pop instrument text-base font-semibold ${
+                        earned.total > 0 ? "text-correct" : "text-muted"
+                      }`}
+                    >
+                      {earned.total > 0
+                        ? t("quiz.gain", { points: formatPoints(earned.total) })
+                        : `0${t("common.points")}`}
+                    </span>
+                  )}
+                  {wonCombo && (
+                    <span
+                      key={`chip-${state.index}-${streakBefore}`}
+                      className="combo-pop border border-correct px-1.5 py-px text-[11px] font-bold text-correct"
+                    >
+                      {t("quiz.comboChip", { count: streakBefore + 1 })}
+                    </span>
+                  )}
+                </p>
+                <p className="text-xs text-muted">
+                  {autoRevealRemainingMs !== null
+                    ? t("quiz.autoIn", { sec: (autoRevealRemainingMs / 1000).toFixed(1) })
+                    : t("quiz.enterHint")}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleAdvance}
+                data-testid="advance-button"
+                className="focus-ring mt-2 flex w-full items-baseline justify-between gap-3 bg-ink px-4 py-3 text-paper transition-colors hover:bg-ink-soft sm:px-5"
+              >
+                <span className="text-base font-bold">
+                  {isLastQuestion ? t("quiz.seeResult") : t("quiz.next")}
+                </span>
+                <span className="instrument text-xs text-paper/80">
+                  {isLastQuestion
+                    ? t("result.title")
+                    : `${session.timeLimitSec}${t("common.seconds")}`}
+                </span>
+              </button>
+            </div>
           )}
         </section>
       </div>
 
-      {/* 判定と解説。回答後はここが主役になる。 */}
+      {/* 得点の内訳・AIへの指示例・呼び分け。読ませたいが必須ではない内容は畳んでおく。 */}
       {answer && (
-        <section
-          ref={revealRef}
-          role="status"
-          aria-live="assertive"
-          className="mt-4 scroll-mt-2 border-t-2 border-ink pt-3"
-        >
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <p
-              className={`instrument text-2xl font-semibold ${
-                answeredCorrectly ? "text-correct" : "text-wrong"
-              }`}
-            >
-              {answeredCorrectly
-                ? t("result.correct")
-                : timedOut
-                  ? t("result.timeout")
-                  : t("result.incorrect")}
-            </p>
-            <p className="text-sm font-bold">
-              {name}
-              <span className="ml-2 text-xs font-medium text-muted">
-                {questionData.nameEn}
-                {locale === "ja" ? `（${questionData.reading}）` : ""}
+        <details className="group mt-3 border-t border-rule">
+          <summary className="focus-ring flex cursor-pointer list-none flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2 [&::-webkit-details-marker]:hidden">
+            <span className="text-sm font-bold">{t("quiz.details")}</span>
+            <span className="flex items-baseline gap-2 text-xs text-muted">
+              {t("quiz.detailsNote")}
+              <span aria-hidden="true" className="transition-transform group-open:rotate-180">
+                ▾
               </span>
-            </p>
-          </div>
-          <p className="mt-1 max-w-[42rem] text-xs leading-relaxed text-ink-soft">
-            {termDescription(locale, questionData)}
-          </p>
+            </span>
+          </summary>
+          <div className="pb-1">
+            {/* 得点の内訳。なぜその点数になったかを、次の判断材料として見せる。 */}
+            {earned && (
+              <dl
+                data-testid="score-breakdown"
+                className="mt-1 flex max-w-[42rem] flex-wrap items-baseline gap-x-4 gap-y-1 border-y border-rule py-2 text-xs"
+              >
+                <div className="flex items-baseline gap-1">
+                  <dt className="text-muted">{t("quiz.breakBase")}</dt>
+                  <dd className="instrument text-sm font-semibold">{earned.base}</dd>
+                </div>
+                <div className="flex items-baseline gap-1">
+                  <dt className="text-muted">{t("quiz.breakSpeed")}</dt>
+                  <dd
+                    className={`instrument text-sm font-semibold ${
+                      earned.speed > 0 ? "text-correct" : "text-muted"
+                    }`}
+                  >
+                    +{earned.speed}
+                  </dd>
+                </div>
+                <div className="flex items-baseline gap-1">
+                  <dt className="text-muted">{t("quiz.breakCombo")}</dt>
+                  <dd
+                    className={`instrument text-sm font-semibold ${
+                      earned.combo > 0 ? "text-correct" : "text-muted"
+                    }`}
+                  >
+                    +{earned.combo}
+                  </dd>
+                </div>
+                <div className="flex items-baseline gap-1">
+                  <dt className="text-muted">{t("quiz.breakTotal")}</dt>
+                  <dd
+                    className={`instrument text-sm font-semibold ${
+                      earned.total > 0 ? "text-correct" : "text-wrong"
+                    }`}
+                  >
+                    {earned.total > 0 ? `+${formatPoints(earned.total)}` : "0"}
+                  </dd>
+                </div>
+                {earned.total > 0 && earned.speed < 50 && (
+                  <p className="text-muted">{t("quiz.fastTip")}</p>
+                )}
+                {earned.total > 0 && earned.combo >= COMBO_BONUS_MAX && (
+                  <p className="text-correct">{t("quiz.comboMaxTip")}</p>
+                )}
+              </dl>
+            )}
 
-          {/* 得点の内訳。なぜその点数になったかを、次の判断材料として見せる。 */}
-          {earned && (
-            <dl
-              data-testid="score-breakdown"
-              className="mt-2 flex max-w-[42rem] flex-wrap items-baseline gap-x-4 gap-y-1 border-y border-rule py-1.5 text-[11px]"
-            >
-              <div className="flex items-baseline gap-1">
-                <dt className="text-muted">{t("quiz.breakBase")}</dt>
-                <dd className="instrument font-semibold">{earned.base}</dd>
-              </div>
-              <div className="flex items-baseline gap-1">
-                <dt className="text-muted">{t("quiz.breakSpeed")}</dt>
-                <dd
-                  className={`instrument font-semibold ${
-                    earned.speed > 0 ? "text-correct" : "text-muted"
-                  }`}
-                >
-                  +{earned.speed}
-                </dd>
-              </div>
-              <div className="flex items-baseline gap-1">
-                <dt className="text-muted">{t("quiz.breakCombo")}</dt>
-                <dd
-                  className={`instrument font-semibold ${
-                    earned.combo > 0 ? "text-correct" : "text-muted"
-                  }`}
-                >
-                  +{earned.combo}
-                </dd>
-              </div>
-              <div className="flex items-baseline gap-1">
-                <dt className="text-muted">{t("quiz.breakTotal")}</dt>
-                <dd
-                  className={`instrument text-sm font-semibold ${
-                    earned.total > 0 ? "text-correct" : "text-wrong"
-                  }`}
-                >
-                  {earned.total > 0 ? `+${formatPoints(earned.total)}` : "0"}
-                </dd>
-              </div>
-              {earned.total > 0 && earned.speed < 50 && (
-                <p className="text-muted">{t("quiz.fastTip")}</p>
-              )}
-              {earned.total > 0 && earned.combo >= COMBO_BONUS_MAX && (
-                <p className="text-correct">{t("quiz.comboMaxTip")}</p>
-              )}
-            </dl>
-          )}
-
-          {/* 解答時間の内訳。この1問と、ここまでの平均・最速を並べる。 */}
-          {answer && (
+            {/* 解答時間の内訳。この1問と、ここまでの平均・最速を並べる。 */}
             <dl
               data-testid="timing-breakdown"
-              className="mt-1 flex max-w-[42rem] flex-wrap items-baseline gap-x-4 gap-y-1 border-b border-rule py-1.5 text-[11px]"
+              className="mt-1 flex max-w-[42rem] flex-wrap items-baseline gap-x-4 gap-y-1 border-b border-rule py-2 text-xs"
             >
               <div className="flex items-baseline gap-1">
                 <dt className="text-muted">{t("quiz.timingThis")}</dt>
                 <dd
-                  className={`instrument font-semibold ${
+                  className={`instrument text-sm font-semibold ${
                     isPersonalBest ? "text-correct" : "text-ink"
                   }`}
                 >
@@ -924,14 +1004,14 @@ export function QuizClient({
                 <>
                   <div className="flex items-baseline gap-1">
                     <dt className="text-muted">{t("quiz.timingAverage")}</dt>
-                    <dd className="instrument font-semibold">
+                    <dd className="instrument text-sm font-semibold">
                       {formatSeconds(timing.averageMs)}
                       {t("common.seconds")}
                     </dd>
                   </div>
                   <div className="flex items-baseline gap-1">
                     <dt className="text-muted">{t("quiz.timingFastest")}</dt>
-                    <dd className="instrument font-semibold">
+                    <dd className="instrument text-sm font-semibold">
                       {formatSeconds(timing.fastestMs)}
                       {t("common.seconds")}
                     </dd>
@@ -952,75 +1032,52 @@ export function QuizClient({
                   </p>
                 )}
             </dl>
-          )}
 
-          {/* 実践ケース: 正解の理由と、他の選択肢が合わない理由を並べる。 */}
-          {caseReason && caseReasons && (
-            <div
-              data-testid="case-reasons"
-              className="mt-3 max-w-[42rem] border border-rule-strong border-l-2 border-l-ink bg-surface px-3 py-2"
-            >
-              <p className="text-[10px] font-bold text-ink">{t("quiz.whyThis")}</p>
-              <p className="mt-1 text-xs leading-relaxed text-ink-soft">{caseReason}</p>
-              <p className="mt-2 text-[10px] font-bold text-ink">{t("quiz.whyOthers")}</p>
-              <ul className="mt-1 space-y-1">
-                {question.choices.map((choiceId) => {
-                  if (choiceId === question.questionId) {
-                    return null;
-                  }
-                  const choice = getQuestion(choiceId);
-                  const distractorIndex = practicalCase?.distractorIds.indexOf(choiceId) ?? -1;
-                  const reason =
-                    distractorIndex >= 0 ? caseReasons[distractorIndex] : undefined;
-                  if (!choice || !reason) {
-                    return null;
-                  }
-                  return (
-                    <li key={choiceId} className="text-xs leading-relaxed text-ink-soft">
-                      <span className="font-bold text-ink">{termName(locale, choice)}</span>
-                      <span className="mt-0.5 block">{reason}</span>
-                    </li>
-                  );
-                })}
-              </ul>
+            {/* 実践ケース: 正解の理由と、他の選択肢が合わない理由を並べる。 */}
+            {caseReason && caseReasons && (
+              <div
+                data-testid="case-reasons"
+                className="mt-3 max-w-[42rem] border border-rule-strong border-l-2 border-l-ink bg-surface px-3 py-2"
+              >
+                <p className="text-[11px] font-bold text-ink">{t("quiz.whyThis")}</p>
+                <p className="mt-1 text-sm leading-relaxed text-ink-soft">{caseReason}</p>
+                <p className="mt-2 text-[11px] font-bold text-ink">{t("quiz.whyOthers")}</p>
+                <ul className="mt-1 space-y-1">
+                  {question.choices.map((choiceId) => {
+                    if (choiceId === question.questionId) {
+                      return null;
+                    }
+                    const choice = getQuestion(choiceId);
+                    const distractorIndex = practicalCase?.distractorIds.indexOf(choiceId) ?? -1;
+                    const reason =
+                      distractorIndex >= 0 ? caseReasons[distractorIndex] : undefined;
+                    if (!choice || !reason) {
+                      return null;
+                    }
+                    return (
+                      <li key={choiceId} className="text-sm leading-relaxed text-ink-soft">
+                        <span className="font-bold text-ink">{termName(locale, choice)}</span>
+                        <span className="mt-0.5 block">{reason}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
+
+            <div className="mt-3 flex max-w-[42rem] flex-wrap gap-2 [&>*]:min-w-[16rem] [&>*]:flex-1">
+              <InstructionExample question={questionData} />
+              <DistinctionNote
+                question={questionData}
+                compareWith={
+                  session.mode === "confusable" && selected && selected !== question.questionId
+                    ? getQuestion(selected)
+                    : undefined
+                }
+              />
             </div>
-          )}
-
-          <div className="mt-3 flex max-w-[42rem] flex-wrap gap-2 [&>*]:min-w-[16rem] [&>*]:flex-1">
-            <InstructionExample question={questionData} />
-            <DistinctionNote
-              question={questionData}
-              compareWith={
-                session.mode === "confusable" && selected && selected !== question.questionId
-                  ? getQuestion(selected)
-                  : undefined
-              }
-            />
           </div>
-
-          <div className="mt-3 flex flex-col gap-1.5 border-t border-rule pt-2 sm:flex-row-reverse sm:items-center sm:justify-end sm:gap-4">
-            <p className="text-[11px] text-muted">
-              {autoRevealRemainingMs !== null
-                ? t("quiz.autoIn", { sec: (autoRevealRemainingMs / 1000).toFixed(1) })
-                : t("quiz.enterHint")}
-            </p>
-            <button
-              type="button"
-              onClick={handleAdvance}
-              data-testid="advance-button"
-              className="focus-ring flex w-full items-baseline justify-between gap-3 bg-ink px-5 py-3 text-paper transition-colors hover:bg-ink-soft sm:w-auto sm:min-w-[14rem]"
-            >
-              <span className="text-sm font-bold">
-                {isLastQuestion ? t("quiz.seeResult") : t("quiz.next")}
-              </span>
-              <span className="instrument text-[10px] text-paper/70">
-                {isLastQuestion
-                  ? t("result.title")
-                  : `${session.timeLimitSec}${t("common.seconds")}`}
-              </span>
-            </button>
-          </div>
-        </section>
+        </details>
       )}
 
       <p className="sr-only" aria-live="polite">

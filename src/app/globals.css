@@ -10,7 +10,8 @@
   --color-surface: #fbfbf8;
   --color-ink: #16191a;
   --color-ink-soft: #3b4243;
-  --color-muted: #616b6b;
+  /* 紙の上で 4.5:1 を満たすよう、従来の #616b6b をわずかに濃くしている。 */
+  --color-muted: #525c5b;
   --color-rule: #d5d8d0;
   --color-rule-strong: #aeb3a8;
   --color-correct: #0f6b55;
@@ -112,4 +113,48 @@ body {
 /* 誤答時の小さな揺れ。 */
 @utility shake-sm {
   animation: shake-sm 140ms ease-in-out both;
+}
+
+/* 得点が入った瞬間の跳ね。数字の位置は動かさず、拡大だけで伝える。 */
+@keyframes score-pop {
+  0%   { opacity: 0; transform: translateY(0.3em) scale(0.94); }
+  45%  { opacity: 1; transform: translateY(0) scale(1.07); }
+  100% { opacity: 1; transform: none; }
+}
+
+@utility score-pop {
+  animation: score-pop 220ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  transform-origin: left center;
+}
+
+/* 連続正解が伸びたときだけ、小さく弾ませる。 */
+@keyframes combo-pop {
+  0%   { opacity: 0.5; transform: scale(0.92); }
+  60%  { opacity: 1; transform: scale(1.1); }
+  100% { opacity: 1; transform: none; }
+}
+
+@utility combo-pop {
+  animation: combo-pop 240ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  transform-origin: left center;
+}
+
+/* 回答直後の判定ブロック。下から 4px だけ持ち上げる。 */
+@keyframes verdict-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: none; }
+}
+
+@utility verdict-in {
+  animation: verdict-in 150ms ease-out both;
+}
+
+/* 次問の選択肢。待たせず、ごく短いフェードだけで切り替わりを示す。 */
+@keyframes question-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@utility question-in {
+  animation: question-in 140ms ease-out both;
 }
