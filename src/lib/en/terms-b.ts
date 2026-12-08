@@ -422,4 +422,73 @@ export const TERMS_EN_B: Record<string, TermEn> = {
     reversePrompt: "I want a warning that does not need the whole screen shown next to the relevant place.",
     aliases: ["inline notice", "contextual alert"],
   },
-};
+  swipeaction: {
+    description:
+      "A list row that reveals actions when swiped sideways. The row stays in place while you choose an action such as archive or delete.",
+    exampleInstruction:
+      "Make each row in the mail list reveal an Archive button when swiped left.",
+    reversePrompt:
+      "I want to swipe a row sideways to reveal the actions for that row.",
+    aliases: ["swipe menu", "swipe gesture"],
+  },
+  swipetodismiss: {
+    description:
+      "An item that leaves when swiped far enough. Unlike a swipe action, the item itself is dismissed instead of showing buttons.",
+    exampleInstruction:
+      "Let notification cards swipe away to the right and offer undo.",
+    reversePrompt: "I want to swipe a card all the way and remove that item.",
+    aliases: ["swipe to delete", "swipe away"],
+  },
+  autocomplete: {
+    description:
+      "An input that narrows suggestions as you type and lets you pick one. The list opens under the field and shrinks with each character.",
+    exampleInstruction:
+      "Make the station field an autocomplete that narrows suggestions as you type.",
+    reversePrompt:
+      "I want suggestions to appear under the field as I type and fill the field when chosen.",
+    aliases: ["type-ahead", "suggestion list"],
+  },
+  infinitescroll: {
+    description:
+      "A list that loads more items automatically as the end comes near, appending them without a button press.",
+    exampleInstruction:
+      "Let the photo list load more automatically with infinite scroll near the bottom.",
+    reversePrompt:
+      "I want more items to load on their own when the list nears its end.",
+    aliases: ["endless scroll", "auto load"],
+  },
+  longpress: {
+    description:
+      "Holding an element for a moment opens a menu or enters selection mode. Used on touch devices that have no right click.",
+    exampleInstruction:
+      "Show save and share options when a photo is long-pressed.",
+    reversePrompt: "I want to hold a photo to see save and share options.",
+    aliases: ["press and hold", "long tap"],
+  },
+  hapticfeedback: {
+    description:
+      "A brief vibration at the moment of an action that confirms the press or its success. Length and pattern distinguish outcomes.",
+    exampleInstruction:
+      "Give a short haptic feedback when the send button is pressed.",
+    reversePrompt:
+      "I want the device to confirm an action with a vibration instead of a sound or message.",
+    aliases: ["haptics", "vibration feedback"],
+  },
+  optimisticui: {
+    description:
+      "A UI that shows the result before the network replies, then rolls back with a retry if the save fails.",
+    exampleInstruction:
+      "Make the like optimistic so the count rises the moment it is pressed, then save.",
+    reversePrompt:
+      "I want the screen to update before the server answers and revert if it fails.",
+    aliases: ["optimistic update", "instant feedback save"],
+  },
+  sharedelement: {
+    description:
+      "A transition where an image from a list moves into the larger image in the detail view, changing position and size to show continuity.",
+    exampleInstruction:
+      "Make the thumbnail grow into the large image in the detail view with a shared element transition.",
+    reversePrompt:
+      "I want the list image to move into the detail image so the two screens feel connected.",
+    aliases: ["shared element animation", "morph transition"],
+  },};

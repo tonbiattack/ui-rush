@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { EXTRA_DEMOS } from "@/components/ui-demos-extra";
 import { DATA_DEMOS } from "@/components/ui-demos-data";
 import { FORM_DEMOS } from "@/components/ui-demos-form";
+import { MOTION_DEMOS } from "@/components/ui-demos-motion";
 import { NAV_DEMOS } from "@/components/ui-demos-nav";
 
 const cx = (...values: Array<string | false | null | undefined>) =>
@@ -206,23 +207,36 @@ function DrawerDemo() {
 
 function ToastDemo() {
   const [visible, setVisible] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const remaining = useRef(2400);
+  const startedAt = useRef(0);
   const id = useId();
 
   useEffect(() => {
-    if (!visible) {
+    if (!visible || paused) {
       return;
     }
-    const timer = window.setTimeout(() => setVisible(false), 2400);
-    return () => window.clearTimeout(timer);
-  }, [visible]);
+    startedAt.current = Date.now();
+    const timer = window.setTimeout(() => setVisible(false), remaining.current);
+    return () => {
+      window.clearTimeout(timer);
+      remaining.current = Math.max(400, remaining.current - (Date.now() - startedAt.current));
+    };
+  }, [visible, paused]);
+
+  const show = () => {
+    remaining.current = 2400;
+    setPaused(false);
+    setVisible(true);
+  };
 
   return (
-    <DemoFrame hint="短時間で自動的に消えます">
+    <DemoFrame hint="短時間で自動的に消えます。通知に触れている間は消えません">
       <div className="relative min-h-44 overflow-hidden rounded-md border border-rule bg-white p-4">
         <p className="text-sm text-ink-soft">操作を止めずに結果だけ知らせます。</p>
         <button
           type="button"
-          onClick={() => setVisible(true)}
+          onClick={show}
           className="focus-ring mt-3 rounded-sm bg-ink px-4 py-2 text-sm font-semibold text-white"
         >
           保存する
@@ -231,9 +245,23 @@ function ToastDemo() {
           {visible && (
             <div
               id={id}
-              className="rounded-sm bg-ink px-3 py-2 text-xs font-medium text-white shadow-[0_10px_28px_-12px_rgba(22,25,26,0.45)]"
+              onMouseEnter={() => setPaused(true)}
+              onMouseLeave={() => setPaused(false)}
+              onFocus={() => setPaused(true)}
+              onBlur={() => setPaused(false)}
+              className="pointer-events-auto rounded-sm bg-ink px-3 py-2 text-xs font-medium text-white shadow-[0_10px_28px_-12px_rgba(22,25,26,0.45)]"
             >
-              保存しました
+              <div className="flex items-center justify-between gap-3">
+                <span>保存しました</span>
+                <button
+                  type="button"
+                  onClick={() => setVisible(false)}
+                  aria-label="通知を閉じる"
+                  className="focus-ring rounded-sm px-1 text-white/70 hover:text-white"
+                >
+                  ×
+                </button>
+              </div>
             </div>
           )}
         </div>
@@ -468,35 +496,68 @@ function CarouselDemo() {
 
 function BottomSheetDemo() {
   const [open, setOpen] = useState(false);
+  const [shown, setShown] = useState(false);
+  const firstOption = useRef<HTMLButtonElement | null>(null);
   const options = ["写真を撮る", "ライブラリから選ぶ", "ファイルを選ぶ"];
 
+  const close = () => {
+    setShown(false);
+    window.setTimeout(() => setOpen(false), 200);
+  };
+
+  const openSheet = () => {
+    setOpen(true);
+    window.requestAnimationFrame(() => {
+      setShown(true);
+      firstOption.current?.focus();
+    });
+  };
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        close();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open]);
+
   return (
-    <DemoFrame hint="画面下から選択肢が現れます">
+    <DemoFrame hint="画面下から選択肢が現れます。Escで閉じられます">
       <div className="relative min-h-44 overflow-hidden rounded-md border border-rule bg-white p-4">
         <p className="text-sm text-ink-soft">スマホでよく使われる選択UIです。</p>
         <button
           type="button"
-          onClick={() => setOpen(true)}
+          onClick={openSheet}
           className="focus-ring mt-3 rounded-sm bg-ink px-4 py-2 text-sm font-semibold text-white"
         >
           画像を追加
         </button>
         {open && (
-          <div className="absolute inset-0">
+          <div className="absolute inset-0" role="dialog" aria-modal="true" aria-label="画像の追加方法">
             <button
               type="button"
               aria-label="閉じる"
-              onClick={() => setOpen(false)}
-              className="absolute inset-0 h-full w-full bg-ink/40"
+              onClick={close}
+              className="focus-ring absolute inset-0 h-full w-full bg-ink/40 transition-opacity duration-200"
+              style={{ opacity: shown ? 1 : 0 }}
             />
-            <div className="absolute inset-x-0 bottom-0 rounded-t-md bg-white p-3 shadow-[0_10px_28px_-12px_rgba(22,25,26,0.45)]">
+            <div
+              className="absolute inset-x-0 bottom-0 rounded-t-md bg-white p-3 shadow-[0_10px_28px_-12px_rgba(22,25,26,0.45)] transition-transform duration-200 ease-out"
+              style={{ transform: shown ? "translateY(0)" : "translateY(100%)" }}
+            >
               <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-rule-strong" aria-hidden="true" />
               <div className="flex flex-col">
-                {options.map((option) => (
+                {options.map((option, index) => (
                   <button
                     key={option}
+                    ref={index === 0 ? firstOption : undefined}
                     type="button"
-                    onClick={() => setOpen(false)}
+                    onClick={close}
                     className="focus-ring rounded-sm px-3 py-2 text-left text-sm hover:bg-paper"
                   >
                     {option}
@@ -748,12 +809,13 @@ function ProgressBarDemo() {
 
 function SkeletonDemo() {
   const [loading, setLoading] = useState(true);
+  const [run, setRun] = useState(0);
   const id = useId();
 
   useEffect(() => {
     const timer = window.setTimeout(() => setLoading(false), 1800);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [run]);
 
   return (
     <DemoFrame hint="読み込み終わると本物の内容に変わります">
@@ -777,6 +839,16 @@ function SkeletonDemo() {
             <div className="mt-2 h-16 rounded-sm bg-paper" aria-hidden="true" />
           </div>
         )}
+        <button
+          type="button"
+          onClick={() => {
+            setLoading(true);
+            setRun((value) => value + 1);
+          }}
+          className="focus-ring mt-3 rounded-sm border border-rule-strong px-3 py-1.5 text-xs font-semibold"
+        >
+          もう一度読み込む
+        </button>
       </div>
     </DemoFrame>
   );
@@ -901,6 +973,7 @@ export function hasDemo(demoType: string): boolean {
       EXTRA_DEMOS[demoType] ??
       DATA_DEMOS[demoType] ??
       FORM_DEMOS[demoType] ??
+      MOTION_DEMOS[demoType] ??
       NAV_DEMOS[demoType],
   );
 }
@@ -911,6 +984,7 @@ export function UiDemo({ demoType }: { demoType: string }) {
     EXTRA_DEMOS[demoType] ??
     DATA_DEMOS[demoType] ??
     FORM_DEMOS[demoType] ??
+    MOTION_DEMOS[demoType] ??
     NAV_DEMOS[demoType];
   if (!Demo) {
     return (

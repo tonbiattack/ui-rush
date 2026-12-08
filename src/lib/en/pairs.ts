@@ -94,4 +94,11 @@ export const PAIRS_EN: Record<string, string> = {
     "A hero is the large area at the top of a page that says what the page is about. A banner announces something in a strip.",
   "stickyheader|appbar":
     "A sticky header keeps a list's heading in view while you scroll. An app bar is the top strip that holds the screen title and actions.",
-};
+  "autocomplete|combobox":
+    "Autocomplete is the behaviour of completing input with suggestions as you type. A combo box is the input field itself that lets you choose one value from the options.",
+  "infinitescroll|loadmore":
+    "Infinite scroll loads more automatically as the end comes near. Load more loads only when the user presses the button.",
+  "swipeaction|swipetodismiss":
+    "A swipe action reveals buttons for that row when swiped. Swipe to dismiss removes the item itself when swiped far enough.",
+  "longpress|contextmenu":
+    "A long press is the gesture of holding a finger on an element. A context menu is the menu that appears as the result of a right click or long press.",};
