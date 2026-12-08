@@ -593,9 +593,19 @@ function DragDownDemo() {
             </li>
           ))}
         </ul>
-        <p role="status" className="border-t border-rule px-2 py-1 text-[11px] text-muted">
-          最終取得: {stamp}
-        </p>
+        <div className="flex items-center justify-between gap-2 border-t border-rule px-2 py-1">
+          <p role="status" className="text-[11px] text-muted">
+            最終取得: {stamp}
+          </p>
+          <button
+            type="button"
+            onClick={() => setRefreshing(true)}
+            disabled={refreshing}
+            className="focus-ring border border-rule-strong px-2 py-0.5 text-[11px] font-semibold disabled:opacity-50"
+          >
+            取り直す
+          </button>
+        </div>
       </div>
     </DemoFrame>
   );

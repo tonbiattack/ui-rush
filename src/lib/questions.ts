@@ -310,6 +310,30 @@ export const CONFUSABLE_PAIRS: ConfusablePair[] = [
     distinction:
       "追従ヘッダーは一覧の見出しを残すためのもの。アプリバーは画面名と操作を置く上部の帯。",
   },
+  {
+    a: "autocomplete",
+    b: "combobox",
+    distinction:
+      "オートコンプリートは入力中に候補を補完する振る舞い。コンボボックスは候補から1つ選ぶ入力欄そのものを指す。",
+  },
+  {
+    a: "infinitescroll",
+    b: "loadmore",
+    distinction:
+      "無限スクロールは末尾が近づくと自動で続きを読む。もっと見るは押したときだけ読み込む。",
+  },
+  {
+    a: "swipeaction",
+    b: "swipetodismiss",
+    distinction:
+      "スワイプアクションは行を払って操作ボタンを出す。スワイプで閉じるは払い切ると項目自体を消す。",
+  },
+  {
+    a: "longpress",
+    b: "contextmenu",
+    distinction:
+      "長押しは触れて押し続ける操作。コンテキストメニューは右クリックや長押しの結果として出るメニュー。",
+  },
 ];
 
 export const CONFUSABLE: Record<string, string[]> = CONFUSABLE_PAIRS.reduce(
@@ -608,7 +632,7 @@ export const QUESTIONS: Question[] = [
     nameJa: "コンボボックス",
     nameEn: "Combo box",
     reading: "こんぼぼっくす",
-    aliases: ["オートコンプリート", "入力付きセレクト"],
+    aliases: ["入力付きセレクト", "絞り込み付きセレクト"],
     description:
       "入力欄に文字を打つと候補が絞り込まれ、一覧から選べる入力。候補が多いときに向く。",
     exampleInstruction: "部署の選択は候補が多いので、コンボボックスにして絞り込めるようにして。",
@@ -1721,6 +1745,118 @@ export const QUESTIONS: Question[] = [
     reversePrompt: "画面全体に出すほどではない注意を、関係する場所のそばに出したい。",
     demoType: "inlinealert",
     category: "feedback",
+  },
+  {
+    id: "swipeaction",
+    kind: "term",
+    nameJa: "スワイプアクション",
+    nameEn: "Swipe action",
+    reading: "すわいぷあくしょん",
+    aliases: ["スワイプメニュー", "横スワイプ操作"],
+    description:
+      "一覧の行を横に払うと、その行に対する操作ボタンが現れる。行はその場に残り、アーカイブや削除を選べる。",
+    exampleInstruction: "メール一覧の行は、左に払うスワイプアクションで「アーカイブ」ボタンが出るようにして。",
+    reversePrompt: "一覧の行を横に払って、行ごとの操作ボタンを出したい。",
+    demoType: "swipeaction",
+    category: "content",
+  },
+  {
+    id: "swipetodismiss",
+    kind: "term",
+    nameJa: "スワイプで閉じる",
+    nameEn: "Swipe to dismiss",
+    reading: "すわいぷでとじる",
+    aliases: ["スワイプ削除", "払って閉じる"],
+    description:
+      "カードや行を横に払い切ると、その項目を閉じたり消したりする操作。行に操作ボタンを出すのではなく、項目自体を退場させる。",
+    exampleInstruction: "通知カードはスワイプで閉じる操作にして、右に払い切ったら消えるようにして。取り消しも出して。",
+    reversePrompt: "カードを横に払い切ったら、その項目を閉じたい。",
+    demoType: "swipetodismiss",
+    category: "content",
+  },
+  {
+    id: "autocomplete",
+    kind: "term",
+    nameJa: "オートコンプリート",
+    nameEn: "Autocomplete",
+    reading: "おーとこんぷりーと",
+    aliases: ["入力補完", "候補補完"],
+    description:
+      "入力した文字に合わせて候補を絞り込み、選べるようにする。候補は入力欄の下に開き、打つほど絞られる。",
+    exampleInstruction: "駅名の入力は、打つほど候補が絞られるオートコンプリートにして。",
+    reversePrompt: "キーワードを打つと候補が下に出て、選ぶと入力が補完されるようにしたい。",
+    demoType: "autocomplete",
+    category: "form",
+  },
+  {
+    id: "infinitescroll",
+    kind: "term",
+    nameJa: "無限スクロール",
+    nameEn: "Infinite scroll",
+    reading: "むげんすくろーる",
+    aliases: ["自動読み込み", "エンドレススクロール"],
+    description:
+      "一覧の末尾が近づくと、自動で続きを読み込む。押して読み込む方式と違い、閲覧を止めずに次の項目を継ぎ足す。",
+    exampleInstruction: "写真の一覧は無限スクロールにして、下まで見たら続きを自動で読んで。",
+    reversePrompt: "一覧の終わりが近づいたら、押さなくても続きを読み込みたい。",
+    demoType: "infinitescroll",
+    category: "navigation",
+  },
+  {
+    id: "longpress",
+    kind: "term",
+    nameJa: "長押し",
+    nameEn: "Long press",
+    reading: "ながおし",
+    aliases: ["ロングタップ", "押し続けて開く"],
+    description:
+      "要素を一定時間押し続けると、補助メニューや選択モードに入る操作。右クリックの無いタッチ端末で使う。",
+    exampleInstruction: "写真を長押ししたら、保存や共有のメニューを出して。",
+    reversePrompt: "写真を押し続けたら、保存や共有の選択肢を出したい。",
+    demoType: "longpress",
+    category: "overlay",
+  },
+  {
+    id: "hapticfeedback",
+    kind: "term",
+    nameJa: "触覚フィードバック",
+    nameEn: "Haptic feedback",
+    reading: "しょっかくふぃーどばっく",
+    aliases: ["ハプティクス", "振動フィードバック"],
+    description:
+      "操作の瞬間に端末を短く振動させ、押したことや成功を体で伝える。振動の長さや回数で種類を区別する。",
+    exampleInstruction: "送信ボタンを押したら、短い触覚フィードバックで受け付けたことを伝えて。",
+    reversePrompt: "操作が受け付けられたことを、音や表示ではなく振動で伝えたい。",
+    demoType: "hapticfeedback",
+    category: "feedback",
+  },
+  {
+    id: "optimisticui",
+    kind: "term",
+    nameJa: "楽観的UI",
+    nameEn: "Optimistic UI",
+    reading: "らっかんてきゆーあい",
+    aliases: ["楽観的更新", "オプティミスティック更新"],
+    description:
+      "通信の結果を待たずに、先に画面へ反映する。失敗したら元に戻し、やり直しを促す。",
+    exampleInstruction: "いいねは楽観的UIにして、押した瞬間に数えてから保存して。",
+    reversePrompt: "通信の返事を待たずに画面へ反映し、失敗したら戻したい。",
+    demoType: "optimisticui",
+    category: "feedback",
+  },
+  {
+    id: "sharedelement",
+    kind: "term",
+    nameJa: "共有要素トランジション",
+    nameEn: "Shared element transition",
+    reading: "きょうゆうようそとらんじしょん",
+    aliases: ["共有要素アニメーション", "画面間モーフ"],
+    description:
+      "一覧の画像が詳細画面の同じ画像へ、位置と大きさを変えながらつながって移動する遷移。前の画面との連続性を示す。",
+    exampleInstruction: "一覧のサムネイルを押したら、共有要素トランジションで詳細の大きな画像へつないで移動させて。",
+    reversePrompt: "一覧の画像を押したら、詳細画面の同じ画像へつながって移動させたい。",
+    demoType: "sharedelement",
+    category: "navigation",
   },
 ];
 

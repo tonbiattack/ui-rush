@@ -181,7 +181,7 @@ export const TERMS_EN_A: Record<string, TermEn> = {
       "There are many departments, so use a combobox that lets people narrow the list.",
     reversePrompt:
       "There are 200 options, so let people type to narrow the list before choosing.",
-    aliases: ["Autocomplete", "Typeahead select"],
+    aliases: ["Filterable select", "Typeahead select"],
   },
   stepper: {
     description:
