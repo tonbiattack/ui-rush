@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { DEMO_HINTS_EN } from "@/lib/demo-hints-en";
+import { useLocale } from "@/lib/use-locale";
 import { EXTRA_DEMOS } from "@/components/ui-demos-extra";
 import { DATA_DEMOS } from "@/components/ui-demos-data";
 import { FORM_DEMOS } from "@/components/ui-demos-form";
@@ -23,6 +25,9 @@ export function DemoFrame({
   children: React.ReactNode;
   className?: string;
 }) {
+  const locale = useLocale();
+  const hintText = locale === "en" ? DEMO_HINTS_EN[hint] ?? hint : hint;
+
   return (
     <div className={cx("flex h-full flex-col gap-2", className)}>
       <div className="flex flex-1 flex-col justify-center">{children}</div>
@@ -33,7 +38,7 @@ export function DemoFrame({
         >
           i
         </span>
-        <span>{hint}</span>
+        <span>{hintText}</span>
       </p>
     </div>
   );
