@@ -726,6 +726,394 @@ function SharedElementDemo() {
   );
 }
 
+const REVEAL_ROWS = ["見出し", "説明文", "画像", "操作ボタン"];
+
+function ScrollRevealDemo() {
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const [seen, setSeen] = useState<number[]>([]);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) {
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .map((entry) => Number((entry.target as HTMLElement).dataset.revealIndex));
+        if (visible.length > 0) {
+          setSeen((current) => Array.from(new Set([...current, ...visible])));
+        }
+      },
+      { root, threshold: 0.6 },
+    );
+    root.querySelectorAll<HTMLElement>("[data-reveal-index]").forEach((node) => observer.observe(node));
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <DemoFrame hint="下へスクロールすると、画面に入った行から順に表示されます">
+      <div ref={rootRef} className="h-44 overflow-y-auto rounded-md border border-rule bg-white">
+        <div className="px-3 pt-40 pb-3">
+          <ul className="space-y-2">
+            {REVEAL_ROWS.map((label, index) => {
+              const shown = seen.includes(index);
+              return (
+                <li
+                  key={label}
+                  data-reveal-index={index}
+                  className={cx(
+                    "rounded-sm border border-rule bg-surface px-3 py-2 text-xs font-medium transition-all duration-500",
+                    shown ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0",
+                  )}
+                >
+                  {label}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </div>
+      <button
+        type="button"
+        onClick={() => {
+          if (rootRef.current) {
+            rootRef.current.scrollTop = 0;
+          }
+          setSeen([]);
+        }}
+        className="focus-ring mt-2 border border-rule-strong px-2 py-0.5 text-[11px] font-bold"
+      >
+        最初から見る
+      </button>
+    </DemoFrame>
+  );
+}
+
+function ParallaxDemo() {
+  const [offset, setOffset] = useState(0);
+
+  return (
+    <DemoFrame hint="奥の帯だけが手前よりゆっくり動きます">
+      <div
+        onScroll={(event) => setOffset(event.currentTarget.scrollTop)}
+        className="relative h-44 overflow-y-auto rounded-md border border-rule bg-white"
+      >
+        <div className="relative h-60">
+          <div
+            aria-hidden
+            className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-ink/70 to-ink/10"
+            style={{ transform: `translateY(${offset * 0.45}px)` }}
+          />
+          <div className="relative px-3 pt-16">
+            <p className="text-xs font-bold">奥の帯はゆっくり動く</p>
+            <p className="mt-1 text-xs text-ink-soft">手前の文章は通常の速さでスクロールします。</p>
+            <div className="mt-3 space-y-2">
+              {[1, 2, 3, 4].map((row) => (
+                <div key={row} className="h-8 rounded-sm border border-rule bg-surface" />
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </DemoFrame>
+  );
+}
+
+const SNAP_CARDS = [
+  { title: "1枚目", body: "左端から順に表示" },
+  { title: "2枚目", body: "止めると中央に吸着" },
+  { title: "3枚目", body: "半端な位置で止まらない" },
+];
+
+function ScrollSnapDemo() {
+  const trackRef = useRef<HTMLDivElement | null>(null);
+
+  const scrollByCard = (direction: 1 | -1) => {
+    const track = trackRef.current;
+    if (track) {
+      track.scrollBy({ left: direction * track.clientWidth, behavior: "smooth" });
+    }
+  };
+
+  return (
+    <DemoFrame hint="横にスクロールすると、カードの区切りで止まります">
+      <div
+        ref={trackRef}
+        className="flex snap-x snap-mandatory gap-2 overflow-x-auto scroll-smooth pb-1"
+      >
+        {SNAP_CARDS.map((card) => (
+          <div
+            key={card.title}
+            className="w-full shrink-0 snap-center rounded-md border border-rule bg-surface p-3"
+          >
+            <p className="text-xs font-bold">{card.title}</p>
+            <p className="mt-1 text-[11px] text-ink-soft">{card.body}</p>
+          </div>
+        ))}
+      </div>
+      <div className="mt-2 flex gap-2">
+        <button
+          type="button"
+          onClick={() => scrollByCard(-1)}
+          className="focus-ring border border-rule-strong px-2 py-0.5 text-[11px] font-bold"
+        >
+          前へ
+        </button>
+        <button
+          type="button"
+          onClick={() => scrollByCard(1)}
+          className="focus-ring border border-rule-strong px-2 py-0.5 text-[11px] font-bold"
+        >
+          次へ
+        </button>
+      </div>
+    </DemoFrame>
+  );
+}
+
+const REORDER_ROWS = ["見出し", "本文", "画像", "ボタン"];
+const REORDER_ROW_HEIGHT = 48;
+
+function DragReorderDemo() {
+  const [items, setItems] = useState(REORDER_ROWS);
+  const [drag, setDrag] = useState<{ index: number; dy: number } | null>(null);
+  const dragRef = useRef<{ index: number; startY: number } | null>(null);
+
+  const move = (from: number, to: number) => {
+    if (from === to) {
+      return;
+    }
+    setItems((current) => {
+      const next = [...current];
+      const [item] = next.splice(from, 1);
+      next.splice(to, 0, item);
+      return next;
+    });
+  };
+
+  const finish = (clientY: number) => {
+    const started = dragRef.current;
+    if (started) {
+      const steps = Math.round((clientY - started.startY) / REORDER_ROW_HEIGHT);
+      move(started.index, Math.max(0, Math.min(items.length - 1, started.index + steps)));
+    }
+    dragRef.current = null;
+    setDrag(null);
+  };
+
+  return (
+    <DemoFrame hint="項目をつかんで上下に動かすと、離した位置へ移動します">
+      <ul className="space-y-1">
+        {items.map((item, index) => (
+          <li
+            key={item}
+            style={
+              drag?.index === index
+                ? { transform: `translateY(${drag.dy}px)`, zIndex: 10 }
+                : undefined
+            }
+            className={cx(
+              "relative flex items-center justify-between rounded-sm border border-rule bg-surface px-2 py-2",
+              drag?.index === index && "shadow-lg",
+            )}
+            onPointerDown={(event) => {
+              dragRef.current = { index, startY: event.clientY };
+              setDrag({ index, dy: 0 });
+              event.currentTarget.setPointerCapture(event.pointerId);
+            }}
+            onPointerMove={(event) => {
+              if (dragRef.current) {
+                setDrag({ index, dy: event.clientY - dragRef.current.startY });
+              }
+            }}
+            onPointerUp={(event) => finish(event.clientY)}
+            onPointerCancel={() => {
+              dragRef.current = null;
+              setDrag(null);
+            }}
+          >
+            <span className="cursor-grab text-xs font-medium">{item}</span>
+            <span className="flex gap-1">
+              <button
+                type="button"
+                aria-label={`${item}を上へ`}
+                onClick={() => move(index, Math.max(0, index - 1))}
+                className="focus-ring border border-rule-strong px-1 text-[11px]"
+              >
+                ↑
+              </button>
+              <button
+                type="button"
+                aria-label={`${item}を下へ`}
+                onClick={() => move(index, Math.min(items.length - 1, index + 1))}
+                className="focus-ring border border-rule-strong px-1 text-[11px]"
+              >
+                ↓
+              </button>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </DemoFrame>
+  );
+}
+
+function PressFeedbackDemo() {
+  const [pressed, setPressed] = useState(false);
+  const [ripple, setRipple] = useState<{ x: number; y: number; key: number } | null>(null);
+
+  return (
+    <DemoFrame hint="押した瞬間に少し縮み、触れた位置から波紋が出ます">
+      <div className="flex min-h-24 items-center justify-center rounded-md border border-rule bg-white p-3">
+        <button
+          type="button"
+          onPointerDown={(event) => {
+            const rect = event.currentTarget.getBoundingClientRect();
+            setRipple({
+              x: event.clientX - rect.left,
+              y: event.clientY - rect.top,
+              key: Date.now(),
+            });
+            setPressed(true);
+          }}
+          onPointerUp={() => setPressed(false)}
+          onPointerLeave={() => setPressed(false)}
+          onPointerCancel={() => setPressed(false)}
+          className={cx(
+            "relative overflow-hidden rounded bg-ink px-4 py-2 text-sm font-semibold text-white transition-transform duration-100",
+            pressed && "scale-95",
+          )}
+        >
+          保存する
+          {ripple ? (
+            <span
+              key={ripple.key}
+              aria-hidden
+              onAnimationEnd={() => setRipple(null)}
+              style={{ left: ripple.x, top: ripple.y }}
+              className="pointer-events-none absolute h-12 w-12 -translate-x-1/2 -translate-y-1/2 animate-[ping_450ms_ease-out_1] rounded-full bg-white/50"
+            />
+          ) : null}
+        </button>
+      </div>
+    </DemoFrame>
+  );
+}
+
+function ErrorShakeDemo() {
+  const [value, setValue] = useState("");
+  const [error, setError] = useState(false);
+  const boxRef = useRef<HTMLDivElement | null>(null);
+
+  const submit = () => {
+    if (value.trim() !== "") {
+      setError(false);
+      return;
+    }
+    setError(true);
+    const box = boxRef.current;
+    if (box && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      box.animate(
+        [
+          { transform: "translateX(0)" },
+          { transform: "translateX(-3px)" },
+          { transform: "translateX(3px)" },
+          { transform: "translateX(-2px)" },
+          { transform: "translateX(0)" },
+        ],
+        { duration: 280, easing: "ease-in-out" },
+      );
+    }
+  };
+
+  return (
+    <DemoFrame hint="空のまま送信すると、入力欄が左右に揺れてエラーを伝えます">
+      <div className="rounded-md border border-rule bg-white p-3">
+        <div ref={boxRef}>
+          <input
+            value={value}
+            onChange={(event) => {
+              setValue(event.target.value);
+              setError(false);
+            }}
+            aria-invalid={error}
+            aria-label="メールアドレス"
+            placeholder="メールアドレス"
+            className={cx(inputClass, error && "border-wrong")}
+          />
+        </div>
+        <p className={cx("mt-1 text-[11px]", error ? "text-wrong" : "text-ink-soft")}>
+          {error ? "メールアドレスを入力してください" : "未入力のまま送信すると揺れます"}
+        </p>
+        <button
+          type="button"
+          onClick={submit}
+          className="focus-ring mt-2 rounded-sm bg-ink px-3 py-1 text-xs font-bold text-white"
+        >
+          送信
+        </button>
+      </div>
+    </DemoFrame>
+  );
+}
+
+function EdgeSwipeBackDemo() {
+  const [detail, setDetail] = useState(false);
+  const startX = useRef<number | null>(null);
+  const [dx, setDx] = useState(0);
+
+  return (
+    <DemoFrame hint="詳細画面の左端から右へスワイプすると前の画面へ戻ります">
+      <div className="relative h-40 overflow-hidden rounded-md border border-rule bg-white">
+        <div className="p-3">
+          <p className="text-xs font-bold">一覧</p>
+          <button
+            type="button"
+            onClick={() => setDetail(true)}
+            className="focus-ring mt-2 w-full rounded-sm border border-rule bg-surface px-2 py-2 text-left text-xs"
+          >
+            項目を開く
+          </button>
+        </div>
+        {detail ? (
+          <div
+            style={{ transform: `translateX(${dx * 0.6}px)` }}
+            className="absolute inset-0 bg-paper p-3 shadow-[-8px_0_16px_-12px_rgba(22,25,26,0.4)]"
+            onPointerDown={(event) => {
+              const rect = event.currentTarget.getBoundingClientRect();
+              if (event.clientX - rect.left < 28) {
+                startX.current = event.clientX;
+                event.currentTarget.setPointerCapture(event.pointerId);
+              }
+            }}
+            onPointerMove={(event) => {
+              if (startX.current !== null) {
+                setDx(Math.max(0, event.clientX - startX.current));
+              }
+            }}
+            onPointerUp={() => {
+              if (dx > 70) {
+                setDetail(false);
+              }
+              startX.current = null;
+              setDx(0);
+            }}
+            onPointerCancel={() => {
+              startX.current = null;
+              setDx(0);
+            }}
+          >
+            <p className="text-xs font-bold">詳細</p>
+            <p className="mt-2 text-[11px] text-ink-soft">左端から右へ指を滑らせてください。</p>
+          </div>
+        ) : null}
+      </div>
+    </DemoFrame>
+  );
+}
+
 export const MOTION_DEMOS: Record<string, () => React.JSX.Element> = {
   autocomplete: AutocompleteDemo,
   infinitescroll: InfiniteScrollDemo,
@@ -735,4 +1123,11 @@ export const MOTION_DEMOS: Record<string, () => React.JSX.Element> = {
   hapticfeedback: HapticFeedbackDemo,
   optimisticui: OptimisticUIDemo,
   sharedelement: SharedElementDemo,
+  scrollreveal: ScrollRevealDemo,
+  parallax: ParallaxDemo,
+  scrollsnap: ScrollSnapDemo,
+  dragreorder: DragReorderDemo,
+  pressfeedback: PressFeedbackDemo,
+  errorshake: ErrorShakeDemo,
+  edgeswipeback: EdgeSwipeBackDemo,
 };
