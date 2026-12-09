@@ -491,4 +491,66 @@ export const TERMS_EN_B: Record<string, TermEn> = {
     reversePrompt:
       "I want the list image to move into the detail image so the two screens feel connected.",
     aliases: ["shared element animation", "morph transition"],
+  },
+  scrollreveal: {
+    description:
+      "A transition that fades an element in when scrolling brings it into view, so the page reveals its content in reading order.",
+    exampleInstruction:
+      "Fade each section in with a scroll reveal as it enters the viewport.",
+    reversePrompt:
+      "I want elements to appear one after another as I scroll down.",
+    aliases: ["scroll animation", "reveal on scroll"],
+  },
+  parallax: {
+    description:
+      "A depth effect that moves background elements more slowly than foreground elements as the page scrolls. Keep the movement small to avoid motion sickness.",
+    exampleInstruction:
+      "Move the background image more slowly than the foreground to add parallax depth.",
+    reversePrompt:
+      "I want the background to move more slowly than the text when I scroll.",
+    aliases: ["parallax scrolling", "scroll depth effect"],
+  },
+  scrollsnap: {
+    description:
+      "A rule that snaps a horizontal scroll to the nearest card or section when the finger lifts, instead of stopping at an arbitrary offset.",
+    exampleInstruction:
+      "Use scroll snap on the horizontal card list so each card stops centered.",
+    reversePrompt:
+      "I want the horizontal scroll to stop exactly on a card, not between cards.",
+    aliases: ["snap scrolling", "scroll snapping"],
+  },
+  dragreorder: {
+    description:
+      "An operation where you grab an item, move it up or down, and drop it into a new position. The grabbed item is lifted visually while it moves.",
+    exampleInstruction:
+      "Let me drag list items to reorder them, inserting the item where I drop it.",
+    reversePrompt: "I want to grab items and move them into a different order.",
+    aliases: ["reorder list", "drag and drop sorting"],
+  },
+  pressfeedback: {
+    description:
+      "An immediate reaction when a finger touches a control, such as a slight shrink or a ripple, shown before the action finishes.",
+    exampleInstruction:
+      "Shrink the button slightly on press so it reacts the moment I touch it.",
+    reversePrompt:
+      "I want the button to react the instant I touch it, before anything loads.",
+    aliases: ["press state", "touch feedback"],
+  },
+  errorshake: {
+    description:
+      "A small horizontal shake of the field or form to show that the input is invalid. It draws the eye more than color alone but becomes annoying if repeated.",
+    exampleInstruction:
+      "Shake the input with an error shake when I submit it empty.",
+    reversePrompt:
+      "I want the field to shake so I notice that my input is wrong.",
+    aliases: ["shake animation", "invalid input shake"],
+  },
+  edgeswipeback: {
+    description:
+      "A gesture that goes back to the previous screen when you slide a finger from the left edge of the screen to the right. It is common on iOS and needs less finger travel than a back button.",
+    exampleInstruction:
+      "Let me swipe from the left edge to go back from the detail screen.",
+    reversePrompt:
+      "I want to slide my finger from the left edge and return to the previous screen.",
+    aliases: ["edge swipe", "swipe back gesture"],
   },};

@@ -101,4 +101,12 @@ export const PAIRS_EN: Record<string, string> = {
   "swipeaction|swipetodismiss":
     "A swipe action reveals buttons for that row when swiped. Swipe to dismiss removes the item itself when swiped far enough.",
   "longpress|contextmenu":
-    "A long press is the gesture of holding a finger on an element. A context menu is the menu that appears as the result of a right click or long press.",};
+    "A long press is the gesture of holding a finger on an element. A context menu is the menu that appears as the result of a right click or long press.",
+  "scrollreveal|parallax":
+    "Scroll reveal fades an element in when it enters the viewport. Parallax moves background and foreground at different speeds to create depth while scrolling.",
+  "scrollsnap|carousel":
+    "Scroll snap is the rule that makes a scroll stop on a card boundary. A carousel is the component that arranges cards side by side and often adds arrows or dots.",
+  "edgeswipeback|swipetodismiss":
+    "Edge swipe back starts at the left edge and returns to the previous screen. Swipe to dismiss swipes an item itself to remove or close it.",
+  "pressfeedback|hapticfeedback":
+    "Press feedback is a visual reaction on touch, such as a shrink or ripple. Haptic feedback is a vibration through the device.",};
