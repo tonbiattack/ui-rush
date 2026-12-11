@@ -485,17 +485,20 @@ export default function HomePage() {
       <HistorySummary history={history} onClear={clear} />
 
       <p className="mt-auto pt-8 text-[11px] text-muted">
-        {t("footer.local")} ·{" "}
-        <a
-          className="underline underline-offset-2 hover:text-foreground"
-          href="https://tonbiattack.github.io/"
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="他のアプリを見る（新しいタブで開きます）"
-        >
-          {t("footer.moreApps")}
-          <span aria-hidden="true"> ↗</span>
-        </a>
+        {t("footer.local")}
+        <span className="whitespace-nowrap">
+          {" · "}
+          <a
+            className="underline underline-offset-2 hover:text-foreground"
+            href="https://tonbiattack.github.io/"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="他のアプリを見る（新しいタブで開きます）"
+          >
+            {t("footer.moreApps")}
+            <span aria-hidden="true"> ↗</span>
+          </a>
+        </span>
       </p>
     </main>
   );
