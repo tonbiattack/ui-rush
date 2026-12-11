@@ -91,6 +91,7 @@ const ja = {
   "history.delete": "削除する",
   "history.cancel": "やめる",
   "footer.local": "ログイン不要。記録はこのブラウザにだけ残ります。",
+  "footer.moreApps": "他のアプリを見る",
 } as const;
 
 type BaseMessageKey = keyof typeof ja;
@@ -179,6 +180,7 @@ const en: Record<BaseMessageKey, string> = {
   "history.delete": "Delete",
   "history.cancel": "Cancel",
   "footer.local": "No login required. Your record stays in this browser.",
+  "footer.moreApps": "More apps",
 };
 
 
